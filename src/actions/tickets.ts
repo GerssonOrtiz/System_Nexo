@@ -172,3 +172,66 @@ export async function deleteTicket(
   revalidatePath(`/tickets/${parsed.data.ticketId}`);
   return { success: true, data: null };
 }
+
+export interface TicketCommentItem {
+  id: string;
+  body: string;
+  is_internal: boolean;
+  created_at: string;
+  author_name: string;
+}
+
+export async function getTicketComments(
+  ticketId: string
+): Promise<ActionResult<TicketCommentItem[]>> {
+  const me = await getCurrentProfile();
+  if (!me) {
+    return { success: false, error: 'No autenticado' };
+  }
+
+  const parsed = deleteTicketSchema.safeParse({ ticketId });
+  if (!parsed.success) {
+    return { success: false, error: 'ID de ticket inválido' };
+  }
+
+  const supabase = await createClient();
+  let query = supabase
+    .from('ticket_comments')
+    .select('id, body, is_internal, created_at, author_id')
+    .eq('ticket_id', parsed.data.ticketId)
+    .order('created_at', { ascending: true });
+
+  if (me.role !== 'ADMIN_TI') {
+    query = query.eq('is_internal', false);
+  }
+
+  const { data: comments, error } = await query;
+  if (error) {
+    return { success: false, error: 'Error al cargar comentarios' };
+  }
+
+  const authorIds = Array.from(
+    new Set((comments ?? []).map((c) => c.author_id).filter(Boolean))
+  );
+
+  let authorMap: Record<string, string> = {};
+  if (authorIds.length > 0) {
+    const { data: profiles } = await supabase
+      .from('profiles')
+      .select('id, full_name')
+      .in('id', authorIds);
+    authorMap = Object.fromEntries(
+      (profiles ?? []).map((p) => [p.id, p.full_name])
+    );
+  }
+
+  const result: TicketCommentItem[] = (comments ?? []).map((c) => ({
+    id: c.id,
+    body: c.body,
+    is_internal: c.is_internal,
+    created_at: c.created_at,
+    author_name: authorMap[c.author_id] ?? 'Usuario',
+  }));
+
+  return { success: true, data: result };
+}

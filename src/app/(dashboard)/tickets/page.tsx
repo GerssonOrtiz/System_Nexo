@@ -1,7 +1,6 @@
 import { requireAuth } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
-import Link from 'next/link';
-import { Ticket, Plus, AlertCircle } from 'lucide-react';
+import { Ticket, AlertCircle } from 'lucide-react';
 import { TicketsBoard, type TicketListItem } from './tickets-board';
 
 export default async function TicketsPage() {
@@ -41,27 +40,16 @@ export default async function TicketsPage() {
 
   return (
     <div className="space-y-6">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white flex items-center gap-2.5">
-            <Ticket className="h-6 w-6 text-neon-blue" />
-            Mesa de Ayuda
-          </h1>
-          <p className="text-sm text-slate-400 mt-1">
-            {profile.role === 'ADMIN_TI'
-              ? 'Todos los requerimientos e incidencias registradas en TI'
-              : 'Tus tickets de soporte e incidencias técnicas'}
-          </p>
-        </div>
-
-        <Link
-          href="/tickets/nuevo"
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-neon-blue/10 hover:bg-neon-blue/20 border border-neon-blue/30 text-neon-blue font-medium text-sm transition-all shadow-lg shadow-neon-blue/5 self-start"
-        >
-          <Plus className="h-4 w-4" />
-          <span>Nuevo Ticket</span>
-        </Link>
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight text-white flex items-center gap-2.5">
+          <Ticket className="h-6 w-6 text-neon-blue" />
+          Mesa de Ayuda
+        </h1>
+        <p className="text-sm text-slate-400 mt-1">
+          {profile.role === 'ADMIN_TI'
+            ? 'Todos los requerimientos e incidencias registradas en TI'
+            : 'Tus tickets de soporte e incidencias técnicas'}
+        </p>
       </div>
 
       {error ? (
@@ -73,6 +61,7 @@ export default async function TicketsPage() {
         <TicketsBoard
           tickets={enrichedTickets}
           isAdmin={profile.role === 'ADMIN_TI'}
+          currentUserName={profile.full_name}
         />
       )}
     </div>
