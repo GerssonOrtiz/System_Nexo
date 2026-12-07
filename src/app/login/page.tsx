@@ -24,10 +24,16 @@ export default function LoginPage() {
   }, [state, router]);
 
   return (
-    <main
-      className="relative flex min-h-screen items-center justify-center p-4 bg-bg-forge overflow-hidden bg-cover bg-center bg-no-repeat"
-      style={{ backgroundImage: "url('/Fondo_Nexo.png')" }}
-    >
+    <main className="relative flex min-h-screen items-center justify-center p-4 bg-bg-forge overflow-hidden">
+      <Image
+        src="/Fondo_Nexo.png"
+        alt=""
+        fill
+        priority
+        quality={75}
+        sizes="100vw"
+        className="object-cover object-center pointer-events-none select-none"
+      />
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-slate-950/60 backdrop-blur-[2px]" />
       {/* Floating plasma orbs */}
       <div

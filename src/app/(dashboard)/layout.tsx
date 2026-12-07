@@ -1,5 +1,6 @@
 import { requireAuth } from '@/lib/auth';
 import { SidebarNav } from '@/components/sidebar-nav';
+import Image from 'next/image';
 
 export default async function DashboardLayout({
   children,
@@ -9,11 +10,19 @@ export default async function DashboardLayout({
   const profile = await requireAuth();
 
   return (
-    <div
-      className="relative flex min-h-screen bg-bg-forge text-text-primary bg-cover bg-center bg-fixed bg-no-repeat"
-      style={{ backgroundImage: "url('/Fondo_Nexo.png')" }}
-    >
-      <div aria-hidden="true" className="pointer-events-none fixed inset-0 bg-slate-950/75" />
+    <div className="relative flex min-h-screen bg-bg-forge text-text-primary">
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0">
+        <Image
+          src="/Fondo_Nexo.png"
+          alt=""
+          fill
+          priority
+          quality={75}
+          sizes="100vw"
+          className="object-cover object-center select-none"
+        />
+        <div className="absolute inset-0 bg-slate-950/75" />
+      </div>
       <div className="relative z-10 flex min-h-screen w-full">
         <SidebarNav profile={profile} />
       <div className="flex-1 flex flex-col min-w-0">
