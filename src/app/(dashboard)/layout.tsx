@@ -10,7 +10,7 @@ export default async function DashboardLayout({
   const profile = await requireAuth();
 
   return (
-    <div className="relative flex min-h-screen bg-slate-50 text-slate-900 dark:bg-bg-forge dark:text-text-primary">
+    <div className="relative flex min-h-screen bg-slate-50 text-black dark:bg-bg-forge dark:text-text-primary">
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0">
         <Image
           src="/Fondo_Nexo.png"

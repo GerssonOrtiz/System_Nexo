@@ -30,7 +30,7 @@ export default function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
-      <body className="antialiased bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen">
+      <body className="antialiased bg-slate-50 text-black dark:bg-slate-950 dark:text-slate-100 min-h-screen">
         <ThemeProvider>{children}</ThemeProvider>
       </body>
     </html>

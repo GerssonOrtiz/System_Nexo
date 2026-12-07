@@ -4,7 +4,7 @@
 
 :root {
   --background: #F8FAFC;
-  --foreground: #0F172A;
+  --foreground: #000000;
 }
 
 .dark {
@@ -80,6 +80,23 @@ body {
       linear-gradient(90deg, rgba(0,210,255,0.03) 1px, transparent 1px);
     background-size: 40px 40px;
   }
+}
+
+/* En modo claro, asegurar texto negro/oscuro legible sobre fondos claros */
+html:not(.dark) .text-slate-100,
+html:not(.dark) .text-slate-200,
+html:not(.dark) .text-slate-300,
+html:not(.dark) .text-text-primary {
+  color: #000000;
+}
+
+html:not(.dark) .text-slate-400,
+html:not(.dark) .text-text-secondary {
+  color: #1e293b;
+}
+
+html:not(.dark) .text-slate-500 {
+  color: #334155;
 }
 
 /* Floating orb animations — only when motion is OK */
