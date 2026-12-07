@@ -4,6 +4,7 @@ import { logoutAction } from '@/actions/users';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
+import Image from 'next/image';
 import type { Profile } from '@/lib/supabase/types';
 import type { LucideIcon } from 'lucide-react';
 import {
@@ -11,7 +12,6 @@ import {
   Cpu,
   BookOpen,
   Users,
-  ShieldAlert,
   LogOut,
   UserCheck,
 } from 'lucide-react';
@@ -57,12 +57,6 @@ export function SidebarNav({ profile }: SidebarNavProps) {
       icon: Users,
       show: isAdmin,
     },
-    {
-      href: '/admin/auditoria',
-      label: 'Auditoría',
-      icon: ShieldAlert,
-      show: isAdmin,
-    },
   ];
 
   return (
@@ -76,8 +70,14 @@ export function SidebarNav({ profile }: SidebarNavProps) {
       >
         {/* Brand Header */}
         <div className="flex items-center gap-3 px-4 py-5 border-b border-white/5 shrink-0">
-          <div className="h-9 w-9 rounded-xl bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400 font-bold text-xs shrink-0">
-            NX
+          <div className="h-9 w-9 rounded-xl bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center shrink-0 overflow-hidden p-1">
+            <Image
+              src="/nexo_logo.png"
+              alt="Nexo TI"
+              width={32}
+              height={32}
+              className="h-full w-full object-contain"
+            />
           </div>
           {expanded && (
             <div className="leading-tight whitespace-nowrap overflow-hidden">

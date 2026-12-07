@@ -7,6 +7,7 @@ import {
   addCommentSchema,
   assignTicketSchema,
   createTicketSchema,
+  deleteTicketSchema,
   updateTicketStatusSchema,
 } from '@/lib/validators/tickets';
 import type { ActionResult } from '@/lib/types';
@@ -139,6 +140,35 @@ export async function addComment(
     return { success: false, error: 'Error al enviar el comentario' };
   }
 
+  revalidatePath(`/tickets/${parsed.data.ticketId}`);
+  return { success: true, data: null };
+}
+
+export async function deleteTicket(
+  input: unknown
+): Promise<ActionResult<null>> {
+  const me = await getCurrentProfile();
+  if (!me) {
+    return { success: false, error: 'No autenticado' };
+  }
+
+  const parsed = deleteTicketSchema.safeParse(input);
+  if (!parsed.success) {
+    return { success: false, error: 'Datos inválidos' };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from('tickets')
+    .update({ deleted_at: new Date().toISOString() })
+    .eq('id', parsed.data.ticketId)
+    .is('deleted_at', null);
+
+  if (error) {
+    return { success: false, error: 'No se pudo eliminar el ticket' };
+  }
+
+  revalidatePath('/tickets');
   revalidatePath(`/tickets/${parsed.data.ticketId}`);
   return { success: true, data: null };
 }

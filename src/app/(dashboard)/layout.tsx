@@ -9,8 +9,13 @@ export default async function DashboardLayout({
   const profile = await requireAuth();
 
   return (
-    <div className="flex min-h-screen bg-bg-forge linux-grid-bg text-text-primary">
-      <SidebarNav profile={profile} />
+    <div
+      className="relative flex min-h-screen bg-bg-forge text-text-primary bg-cover bg-center bg-fixed bg-no-repeat"
+      style={{ backgroundImage: "url('/Fondo_Nexo.png')" }}
+    >
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 bg-slate-950/75" />
+      <div className="relative z-10 flex min-h-screen w-full">
+        <SidebarNav profile={profile} />
       <div className="flex-1 flex flex-col min-w-0">
         {/* Floating glass navbar */}
         <header className="mx-4 mt-3 mb-0 shrink-0">
@@ -31,6 +36,7 @@ export default async function DashboardLayout({
         <main className="flex-1 p-6 pt-5 overflow-y-auto">
           {children}
         </main>
+      </div>
       </div>
     </div>
   );

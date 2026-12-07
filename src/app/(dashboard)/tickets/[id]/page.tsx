@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { formatDate } from '@/lib/utils';
 import { TicketCommentsSection } from './comments-section';
 import { TicketStatusManager } from './status-manager';
+import { DeleteTicketButton } from './delete-ticket-button';
 import { ArrowLeft, Clock, User } from 'lucide-react';
 import type { TicketStatus } from '@/lib/supabase/types';
 
@@ -88,11 +89,14 @@ export default async function TicketDetailPage({ params }: PageProps) {
             </div>
           </div>
 
-          <TicketStatusManager
-            ticketId={ticket.id}
-            currentStatus={ticket.status as TicketStatus}
-            isAdmin={profile.role === 'ADMIN_TI'}
-          />
+          <div className="flex items-center gap-3 self-start">
+            <TicketStatusManager
+              ticketId={ticket.id}
+              currentStatus={ticket.status as TicketStatus}
+              isAdmin={profile.role === 'ADMIN_TI'}
+            />
+            <DeleteTicketButton ticketId={ticket.id} />
+          </div>
         </div>
 
         {/* Description Body */}

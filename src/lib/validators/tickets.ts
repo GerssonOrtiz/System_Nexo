@@ -34,7 +34,12 @@ export const addCommentSchema = z.object({
   isInternal: z.boolean().default(false),
 });
 
+export const deleteTicketSchema = z.object({
+  ticketId: z.string().uuid(),
+});
+
 export type CreateTicketInput = z.infer<typeof createTicketSchema>;
 export type UpdateTicketStatusInput = z.infer<typeof updateTicketStatusSchema>;
 export type AssignTicketInput = z.infer<typeof assignTicketSchema>;
 export type AddCommentInput = z.infer<typeof addCommentSchema>;
+export type DeleteTicketInput = z.infer<typeof deleteTicketSchema>;

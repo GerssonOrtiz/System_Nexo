@@ -5,7 +5,8 @@ import { loginAction } from '@/actions/users';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { toast } from 'sonner';
-import { ShieldCheck, User, Lock, ArrowRight, Loader2, Eye, EyeOff } from 'lucide-react';
+import { User, Lock, ArrowRight, Loader2, Eye, EyeOff } from 'lucide-react';
+import Image from 'next/image';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -23,7 +24,11 @@ export default function LoginPage() {
   }, [state, router]);
 
   return (
-    <main className="relative flex min-h-screen items-center justify-center p-4 bg-bg-forge linux-grid-bg overflow-hidden">
+    <main
+      className="relative flex min-h-screen items-center justify-center p-4 bg-bg-forge overflow-hidden bg-cover bg-center bg-no-repeat"
+      style={{ backgroundImage: "url('/Fondo_Nexo.png')" }}
+    >
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-slate-950/60 backdrop-blur-[2px]" />
       {/* Floating plasma orbs */}
       <div
         aria-hidden="true"
@@ -42,8 +47,15 @@ export default function LoginPage() {
       <div className="animate-slide-in relative w-full max-w-md glass-card rounded-2xl p-8 shadow-2xl">
         {/* Logo / Brand */}
         <div className="flex flex-col items-center mb-8">
-          <div className="h-14 w-14 rounded-2xl bg-neon-blue/10 border border-neon-blue/20 flex items-center justify-center text-neon-blue mb-4 shadow-inner">
-            <ShieldCheck className="h-8 w-8" />
+          <div className="h-16 w-16 rounded-2xl bg-neon-blue/10 border border-neon-blue/20 flex items-center justify-center mb-4 shadow-inner overflow-hidden p-1.5">
+            <Image
+              src="/nexo_logo.png"
+              alt="Nexo TI Logo"
+              width={56}
+              height={56}
+              className="h-full w-full object-contain"
+              priority
+            />
           </div>
           <h1 className="text-2xl font-bold text-white tracking-tight">Nexo TI</h1>
           <p className="text-sm text-slate-400 text-center mt-1">
