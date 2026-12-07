@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Clock,
@@ -20,7 +20,6 @@ import {
   addComment,
   createTicket,
   deleteTicket,
-  getTicketComments,
   updateTicketStatus,
   type TicketCommentItem,
 } from '@/actions/tickets';
@@ -29,12 +28,14 @@ import type { TicketPriority, TicketStatus } from '@/lib/supabase/types';
 
 export interface TicketListItem {
   id: string;
+  code: string;
   title: string;
   description: string;
   status: TicketStatus;
   priority: TicketPriority;
   created_at: string;
   requester_name: string;
+  comments: TicketCommentItem[];
 }
 
 const statusBadges: Record<TicketStatus, { label: string; className: string }> = {
@@ -77,11 +78,13 @@ export function TicketsBoard({
   const [query, setQuery] = useState('');
 
   // Detail modal state
-  const [selected, setSelected] = useState<TicketListItem | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selected = useMemo(
+    () => tickets.find((t) => t.id === selectedId) ?? null,
+    [tickets, selectedId]
+  );
   const [updatingStatus, setUpdatingStatus] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [comments, setComments] = useState<TicketCommentItem[]>([]);
-  const [loadingComments, setLoadingComments] = useState(false);
   const [commentBody, setCommentBody] = useState('');
   const [isInternal, setIsInternal] = useState(false);
   const [sendingComment, setSendingComment] = useState(false);
@@ -92,25 +95,6 @@ export function TicketsBoard({
   const [newPriority, setNewPriority] = useState<TicketPriority>('MEDIA');
   const [newDescription, setNewDescription] = useState('');
   const [creating, setCreating] = useState(false);
-
-  useEffect(() => {
-    if (!selected) {
-      setComments([]);
-      return;
-    }
-    let cancelled = false;
-    setLoadingComments(true);
-    getTicketComments(selected.id).then((res) => {
-      if (cancelled) return;
-      setLoadingComments(false);
-      if (res.success && res.data) {
-        setComments(res.data);
-      }
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [selected?.id]);
 
   const counts = useMemo(() => {
     const map: Record<string, number> = { ALL: tickets.length };
@@ -128,6 +112,7 @@ export function TicketsBoard({
       if (
         q &&
         !t.title.toLowerCase().includes(q) &&
+        !t.code.toLowerCase().includes(q) &&
         !t.id.toLowerCase().includes(q) &&
         !t.requester_name.toLowerCase().includes(q)
       ) {
@@ -151,12 +136,14 @@ export function TicketsBoard({
       toast.success('Ticket creado correctamente');
       const created: TicketListItem = {
         id: res.data.id,
+        code: `TK-${String(tickets.length + 1).padStart(3, '0')}`,
         title: newTitle.trim(),
         description: newDescription.trim(),
         status: 'ABIERTO',
         priority: newPriority,
         created_at: new Date().toISOString(),
         requester_name: currentUserName,
+        comments: [],
       };
       setTickets((prev) => [created, ...prev]);
       setNewTitle('');
@@ -180,7 +167,6 @@ export function TicketsBoard({
       setTickets((prev) =>
         prev.map((t) => (t.id === selected.id ? { ...t, status: nextStatus } : t))
       );
-      setSelected((prev) => (prev ? { ...prev, status: nextStatus } : null));
       router.refresh();
     } else {
       toast.error(res.error);
@@ -198,7 +184,7 @@ export function TicketsBoard({
     if (res.success) {
       toast.success('Ticket eliminado');
       setTickets((prev) => prev.filter((t) => t.id !== selected.id));
-      setSelected(null);
+      setSelectedId(null);
       router.refresh();
     } else {
       toast.error(res.error);
@@ -225,7 +211,11 @@ export function TicketsBoard({
         created_at: new Date().toISOString(),
         author_name: currentUserName,
       };
-      setComments((prev) => [...prev, added]);
+      setTickets((prev) =>
+        prev.map((t) =>
+          t.id === selected.id ? { ...t, comments: [...t.comments, added] } : t
+        )
+      );
       setCommentBody('');
       setIsInternal(false);
       toast.success('Comentario agregado');
@@ -348,13 +338,13 @@ export function TicketsBoard({
                   <button
                     key={ticket.id}
                     type="button"
-                    onClick={() => setSelected(ticket)}
+                    onClick={() => setSelectedId(ticket.id)}
                     className="w-full text-left px-5 py-4 grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-4 items-center hover:bg-neon-blue/5 transition-colors cursor-pointer"
                   >
                     <div className="md:col-span-5 min-w-0 space-y-1">
                       <div className="flex items-center gap-2">
-                        <span className="text-[11px] font-mono text-neon-blue/80">
-                          #{ticket.id.slice(0, 8)}
+                        <span className="text-[11px] font-mono font-semibold text-neon-blue bg-neon-blue/10 px-2 py-0.5 rounded border border-neon-blue/20 shrink-0">
+                          {ticket.code}
                         </span>
                         <h3 className="text-sm font-semibold text-slate-100 truncate">
                           {ticket.title}
@@ -493,7 +483,7 @@ export function TicketsBoard({
       {selected && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
-          onClick={() => setSelected(null)}
+          onClick={() => setSelectedId(null)}
         >
           <div
             className="glass-card w-full max-w-2xl rounded-2xl p-6 sm:p-7 shadow-2xl border border-white/15 space-y-5 max-h-[90vh] overflow-y-auto"
@@ -503,7 +493,7 @@ export function TicketsBoard({
               <div className="space-y-2 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-[11px] font-mono uppercase tracking-wider text-neon-blue font-semibold bg-neon-blue/10 px-2.5 py-0.5 rounded-md border border-neon-blue/20">
-                    Ticket #{selected.id.slice(0, 8)}
+                    {selected.code}
                   </span>
                   <span className={`text-[11px] font-medium px-2.5 py-0.5 rounded-full border ${priorityBadges[selected.priority].className}`}>
                     Prioridad {priorityBadges[selected.priority].label}
@@ -527,7 +517,7 @@ export function TicketsBoard({
 
               <button
                 type="button"
-                onClick={() => setSelected(null)}
+                onClick={() => setSelectedId(null)}
                 className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
                 aria-label="Cerrar"
               >
@@ -548,19 +538,14 @@ export function TicketsBoard({
             <div className="space-y-3 pt-2 border-t border-white/10">
               <h3 className="text-xs font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
                 <MessageSquare className="h-3.5 w-3.5 text-neon-blue" />
-                <span>Comentarios ({comments.length})</span>
+                <span>Comentarios ({selected.comments.length})</span>
               </h3>
 
-              {loadingComments ? (
-                <div className="flex items-center gap-2 text-xs text-slate-400 py-3">
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  <span>Cargando comentarios...</span>
-                </div>
-              ) : comments.length === 0 ? (
+              {selected.comments.length === 0 ? (
                 <p className="text-xs text-slate-500 py-2">No hay comentarios aún.</p>
               ) : (
                 <div className="space-y-2.5 max-h-52 overflow-y-auto pr-1">
-                  {comments.map((c) => (
+                  {selected.comments.map((c) => (
                     <div
                       key={c.id}
                       className={`p-3 rounded-xl border text-xs space-y-1 ${

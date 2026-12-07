@@ -2,6 +2,7 @@ import { requireAuth } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
 import { Ticket, AlertCircle } from 'lucide-react';
 import { TicketsBoard, type TicketListItem } from './tickets-board';
+import type { TicketCommentItem } from '@/actions/tickets';
 
 export default async function TicketsPage() {
   const [profile, supabase] = await Promise.all([requireAuth(), createClient()]);
@@ -13,29 +14,66 @@ export default async function TicketsPage() {
     .order('created_at', { ascending: false })
     .limit(100);
 
-  const requesterIds = Array.from(
-    new Set((tickets ?? []).map((t) => t.requester_id).filter(Boolean))
+  const ticketList = tickets ?? [];
+  const ticketIds = ticketList.map((t) => t.id);
+
+  // Precargar comentarios en paralelo para apertura instantánea del modal
+  let commentsQuery = supabase
+    .from('ticket_comments')
+    .select('id, ticket_id, body, is_internal, created_at, author_id')
+    .in('ticket_id', ticketIds.length > 0 ? ticketIds : ['00000000-0000-0000-0000-000000000000'])
+    .order('created_at', { ascending: true });
+
+  if (profile.role !== 'ADMIN_TI') {
+    commentsQuery = commentsQuery.eq('is_internal', false);
+  }
+
+  const { data: allComments } = ticketIds.length > 0 ? await commentsQuery : { data: [] };
+  const commentList = allComments ?? [];
+
+  const profileIds = Array.from(
+    new Set([
+      ...ticketList.map((t) => t.requester_id),
+      ...commentList.map((c) => c.author_id),
+    ].filter(Boolean))
   );
 
-  let requesterMap: Record<string, string> = {};
-  if (requesterIds.length > 0) {
+  let profileMap: Record<string, string> = {};
+  if (profileIds.length > 0) {
     const { data: profiles } = await supabase
       .from('profiles')
       .select('id, full_name')
-      .in('id', requesterIds);
-    requesterMap = Object.fromEntries(
+      .in('id', profileIds);
+    profileMap = Object.fromEntries(
       (profiles ?? []).map((p) => [p.id, p.full_name])
     );
   }
 
-  const enrichedTickets: TicketListItem[] = (tickets ?? []).map((t) => ({
+  const commentsByTicket: Record<string, TicketCommentItem[]> = {};
+  for (const c of commentList) {
+    const list = commentsByTicket[c.ticket_id] ?? [];
+    list.push({
+      id: c.id,
+      body: c.body,
+      is_internal: c.is_internal,
+      created_at: c.created_at,
+      author_name: profileMap[c.author_id] ?? 'Usuario',
+    });
+    commentsByTicket[c.ticket_id] = list;
+  }
+
+  // Código estandarizado secuencial (TK-001, TK-002...) del más antiguo al más reciente
+  const total = ticketList.length;
+  const enrichedTickets: TicketListItem[] = ticketList.map((t, index) => ({
     id: t.id,
+    code: `TK-${String(total - index).padStart(3, '0')}`,
     title: t.title,
     description: t.description,
     status: t.status,
     priority: t.priority,
     created_at: t.created_at,
-    requester_name: requesterMap[t.requester_id] ?? 'Usuario',
+    requester_name: profileMap[t.requester_id] ?? 'Usuario',
+    comments: commentsByTicket[t.id] ?? [],
   }));
 
   return (
