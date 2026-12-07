@@ -13,7 +13,13 @@ export async function middleware(request: NextRequest) {
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
   if (!url || !anonKey) {
-    return response;
+    if (!request.nextUrl.pathname.startsWith('/login')) {
+      const redirectUrl = request.nextUrl.clone();
+      redirectUrl.pathname = '/login';
+      redirectUrl.searchParams.set('error', 'config');
+      return NextResponse.redirect(redirectUrl);
+    }
+    return new NextResponse('Configuración de autenticación incompleta', { status: 503 });
   }
 
   const supabase = createServerClient<Database>(url, anonKey, {

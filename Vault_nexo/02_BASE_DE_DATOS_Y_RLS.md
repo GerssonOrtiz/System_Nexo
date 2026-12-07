@@ -48,15 +48,16 @@ El modelo de datos se diseñó para PostgreSQL 15+ en Supabase. Cuenta con **10 
 ### `public.advance_board_step(p_board_id uuid, p_note text) -> public.board_status`
 - **Bloqueo:** Usa `SELECT ... FOR UPDATE` sobre la tarjeta para evitar avances dobles por peticiones simultáneas.
 - **Pipeline fijo:**
-  - Si no tiene paso $\longrightarrow$ Pasa a `DIAGNOSTICO` (`status = EN_REPARACION`).
+  - Si no tiene paso (`v_current IS NULL`, validado con `IF v_current IS NULL` en `20261206000001_security_and_rpc_fixes.sql`) $\longrightarrow$ Pasa a `DIAGNOSTICO` (`status = EN_REPARACION`).
   - `DIAGNOSTICO` $\longrightarrow$ Pasa a `REPARACION`.
   - `REPARACION` $\longrightarrow$ Pasa a `PRUEBAS`.
   - `PRUEBAS` $\longrightarrow$ Pasa a `ENTREGA` (`status = REPARADA`).
   - `ENTREGA` $\longrightarrow$ Finaliza el pipeline (`status = ENTREGADA`, `current_step = null`).
+  - Si la tarjeta ya está en estado `ENTREGADA`, la función lanza excepción para impedir re-avances indebidos.
 - Actualiza automáticamente `completed_at` en `board_steps` e inserta una entrada tipo `CAMBIO_ESTADO` en `board_logs`.
 
 ### `public.increment_view_count(p_article_id uuid) -> void`
-- Incrementa de forma atómica y no bloqueante las lecturas de un artículo publicado en `kb_articles`.
+- Requiere sesión activa (`public.current_role_nexo() is not null`, reforzado en `20261206000001_security_and_rpc_fixes.sql`) e incrementa de forma atómica y no bloqueante las lecturas de un artículo publicado en `kb_articles`.
 
 ---
 
@@ -73,3 +74,6 @@ El modelo de datos se diseñó para PostgreSQL 15+ en Supabase. Cuenta con **10 
 - **Inmutabilidad en Auditoría:**
   - `revoke update, delete, truncate on public.audit_logs from anon, authenticated;`
   - Nadie puede alterar o borrar registros de auditoría desde PostgREST.
+- **Endurecimiento adicional (`20261206000001_security_and_rpc_fixes.sql`):**
+  - `kb_select` exige `is_published = true and public.current_role_nexo() is not null` (bloquea lectura a `anon` y usuarios desactivados).
+  - `tickets_select` y `boards_admin` (`USING`) filtran `deleted_at is null` para no exponer registros con borrado lógico.

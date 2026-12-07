@@ -36,3 +36,7 @@ next-env.d.ts
 
 .vercel
 .env*
+
+
+# Technical vault (local context only)
+Vault_nexo/

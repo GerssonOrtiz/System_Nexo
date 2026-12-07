@@ -50,15 +50,20 @@ SUPABASE_SERVICE_ROLE_KEY=<tu-service-role-key>
   ```
 - **Aprovisionar o restablecer Superadmin (`venllas`):**
   ```bash
+  # Crear superadmin (requiere argumento CLI o variable SUPERADMIN_PASSWORD; sin fallback hardcodeado)
   node scripts/create-superadmin.mjs "NuevaContraseña123!"
+
+  # Si el usuario ya existe y se desea sobrescribir su contraseña:
+  node scripts/create-superadmin.mjs "NuevaContraseña123!" --reset-password
   ```
 
 ---
 
 ## 4. Script de Aprovisionamiento (`scripts/create-superadmin.mjs`)
 Este script se conecta de forma segura con `SUPABASE_SERVICE_ROLE_KEY`:
-1. Crea el usuario `venllas@cabelab.local` con confirmación inmediata de correo en Supabase Auth (o actualiza su contraseña si ya existía).
-2. Inserta o actualiza el registro en `public.profiles` garantizando:
+1. Requiere contraseña explícita por argumento CLI o mediante `SUPERADMIN_PASSWORD` (no incluye contraseña por defecto ni imprime la contraseña en claro por stdout).
+2. Busca al usuario `venllas@cabelab.local` paginando `listUsers()`. Si no existe, lo crea con confirmación inmediata de correo en Supabase Auth; si ya existe, conserva su contraseña salvo que se pase `--reset-password`.
+3. Inserta o actualiza el registro en `public.profiles` garantizando:
    - `role = 'ADMIN_TI'`
    - `is_superadmin = true`
    - `is_active = true`

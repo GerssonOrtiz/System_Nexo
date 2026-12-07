@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { updateTicketStatus } from '@/actions/tickets';
 import { toast } from 'sonner';
 import type { TicketStatus } from '@/lib/supabase/types';
@@ -24,8 +24,13 @@ export function TicketStatusManager({ ticketId, currentStatus, isAdmin }: Props)
   const [status, setStatus] = useState<TicketStatus>(currentStatus);
   const [loading, setLoading] = useState(false);
 
+  useEffect(() => {
+    setStatus(currentStatus);
+  }, [currentStatus]);
+
   async function handleStatusChange(nextStatus: TicketStatus) {
     if (!isAdmin) return;
+    const prevStatus = status;
     setLoading(true);
     setStatus(nextStatus);
 
@@ -39,7 +44,7 @@ export function TicketStatusManager({ ticketId, currentStatus, isAdmin }: Props)
     if (res.success) {
       toast.success('Estado del ticket actualizado');
     } else {
-      setStatus(currentStatus);
+      setStatus(prevStatus);
       toast.error(res.error);
     }
   }

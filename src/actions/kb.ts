@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { getCurrentProfile } from '@/lib/auth';
 import { createKbArticleSchema, updateKbArticleSchema } from '@/lib/validators/kb';
@@ -59,7 +60,7 @@ export async function updateKbArticle(
   }
 
   const supabase = await createClient();
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('kb_articles')
     .update({
       title: parsed.data.title,
@@ -68,17 +69,30 @@ export async function updateKbArticle(
       is_published: parsed.data.isPublished,
       updated_at: new Date().toISOString(),
     })
-    .eq('id', parsed.data.articleId);
+    .eq('id', parsed.data.articleId)
+    .select('slug')
+    .single();
 
   if (error) {
     return { success: false, error: 'Error al actualizar el artículo' };
   }
 
   revalidatePath('/kb');
+  if (data?.slug) {
+    revalidatePath(`/kb/${data.slug}`);
+  }
   return { success: true, data: null };
 }
 
+const uuidSchema = z.string().uuid();
+
 export async function incrementArticleViews(articleId: string): Promise<void> {
+  const me = await getCurrentProfile();
+  if (!me) return;
+
+  const parsed = uuidSchema.safeParse(articleId);
+  if (!parsed.success) return;
+
   const supabase = await createClient();
-  await supabase.rpc('increment_view_count', { p_article_id: articleId });
+  await supabase.rpc('increment_view_count', { p_article_id: parsed.data });
 }

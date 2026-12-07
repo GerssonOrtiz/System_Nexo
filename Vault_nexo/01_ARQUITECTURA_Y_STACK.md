@@ -20,14 +20,14 @@
 
 ```
 System_Nexo/
-├── Vault_nexo/                      # Documentación y contexto persistente del sistema
+├── Vault_nexo/                      # Documentación y contexto persistente del sistema (ignorado en git)
 ├── supabase/
-│   ├── migrations/                  # Migración SQL versionada e idempotente (20261109000001_initial_schema.sql)
+│   ├── migrations/                  # Migraciones SQL versionadas (20261109000001_initial_schema.sql, 20261206000001_security_and_rpc_fixes.sql)
 │   └── tests/                       # Scripts de verificación RLS
 ├── scripts/
 │   └── create-superadmin.mjs        # Script de aprovisionamiento de superadmin
 ├── src/
-│   ├── middleware.ts                # Refresco de sesión Supabase SSR y guardas de redirección
+│   ├── middleware.ts                # Refresco de sesión Supabase SSR y guardas fail-closed (redirige a /login?error=config o 503 si faltan env vars)
 │   ├── actions/                     # Server Actions con validación Zod
 │   │   ├── users.ts                 # Auth, login, logout, alta de usuarios, reset password, toggle active
 │   │   ├── tickets.ts               # Crear ticket, actualizar estado, notas internas
@@ -36,7 +36,7 @@ System_Nexo/
 │   ├── lib/
 │   │   ├── types.ts                 # ActionResult<T>
 │   │   ├── utils.ts                 # cn, formatDate
-│   │   ├── auth.ts                  # getCurrentProfile(), requireAuth(), requireRole(), requireSuperadmin()
+│   │   ├── auth.ts                  # server-only + React cache() en getCurrentProfile(), requireAuth(), requireRole(), requireSuperadmin()
 │   │   ├── supabase/
 │   │   │   ├── types.ts             # Esquema TypeScript manual 100% tipado con Database
 │   │   │   ├── server.ts            # Cliente SSR para Server Components y Actions
@@ -51,8 +51,8 @@ System_Nexo/
 │       └── (dashboard)/             # Rutas protegidas con layout persistente
 │           ├── layout.tsx           # Verificación de perfil activo y render de navegación
 │           ├── tickets/             # Listado, nuevo ticket y detalle con comentarios
-│           ├── taller/              # Listado de tarjetas, nuevo ingreso y ficha con stepper, BOM y bitácora
-│           ├── kb/                  # Base de conocimiento y visor Markdown
+│           ├── taller/              # Listado de tarjetas, nuevo ingreso (page.tsx con requireRole(['ADMIN_TI']) + new-board-form.tsx) y ficha con stepper, BOM y bitácora
+│           ├── kb/                  # Base de conocimiento, nuevo artículo (page.tsx con requireRole(['ADMIN_TI']) + new-kb-form.tsx) y visor Markdown
 │           └── admin/               # Módulos exclusivos ADMIN_TI (usuarios y auditoría)
 ├── .env.local                       # Variables locales (ignorado en git)
 ├── .env.example                     # Plantilla de variables de entorno

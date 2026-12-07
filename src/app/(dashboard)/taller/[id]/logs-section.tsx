@@ -27,19 +27,28 @@ export function BoardLogsSection({ boardId, logs }: Props) {
   const [point, setPoint] = useState('');
   const [value, setValue] = useState('');
   const [unit, setUnit] = useState('V');
+  const [measurementError, setMeasurementError] = useState<string | null>(null);
 
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault();
-    setLoading(true);
+    setMeasurementError(null);
 
-    const measurement =
-      kind === 'MEDICION' && point && value
-        ? {
-            point,
-            value: parseFloat(value),
-            unit,
-          }
-        : null;
+    let measurement: { point: string; value: number; unit: string } | null = null;
+    if (kind === 'MEDICION') {
+      const trimmedPoint = point.trim();
+      const parsedValue = Number(value);
+      if (!trimmedPoint || value.trim() === '' || Number.isNaN(parsedValue) || !Number.isFinite(parsedValue)) {
+        setMeasurementError('Ingresa un punto de prueba y un valor numérico válido.');
+        return;
+      }
+      measurement = {
+        point: trimmedPoint,
+        value: parsedValue,
+        unit: unit.trim() || 'V',
+      };
+    }
+
+    setLoading(true);
 
     const res = await addBoardLog({
       boardId,
@@ -108,29 +117,42 @@ export function BoardLogsSection({ boardId, logs }: Props) {
           </div>
 
           {kind === 'MEDICION' && (
-            <div className="grid grid-cols-3 gap-2">
-              <input
-                type="text"
-                placeholder="Punto (TP3, VCC)"
-                value={point}
-                onChange={(e) => setPoint(e.target.value)}
-                className="px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-slate-100 text-xs"
-              />
-              <input
-                type="number"
-                step="any"
-                placeholder="Valor (3.3)"
-                value={value}
-                onChange={(e) => setValue(e.target.value)}
-                className="px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-slate-100 text-xs"
-              />
-              <input
-                type="text"
-                placeholder="Unidad (V, Ohm, Hz)"
-                value={unit}
-                onChange={(e) => setUnit(e.target.value)}
-                className="px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-slate-100 text-xs"
-              />
+            <div className="space-y-1.5">
+              <div className="grid grid-cols-3 gap-2">
+                <input
+                  type="text"
+                  required
+                  placeholder="Punto (TP3, VCC)"
+                  value={point}
+                  onChange={(e) => {
+                    setPoint(e.target.value);
+                    setMeasurementError(null);
+                  }}
+                  className="px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-slate-100 text-xs"
+                />
+                <input
+                  type="number"
+                  required
+                  step="any"
+                  placeholder="Valor (3.3)"
+                  value={value}
+                  onChange={(e) => {
+                    setValue(e.target.value);
+                    setMeasurementError(null);
+                  }}
+                  className="px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-slate-100 text-xs"
+                />
+                <input
+                  type="text"
+                  placeholder="Unidad (V, Ohm, Hz)"
+                  value={unit}
+                  onChange={(e) => setUnit(e.target.value)}
+                  className="px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-slate-100 text-xs"
+                />
+              </div>
+              {measurementError && (
+                <p className="text-[11px] text-red-400">{measurementError}</p>
+              )}
             </div>
           )}
 

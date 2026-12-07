@@ -36,7 +36,7 @@ export async function createBoard(
   });
 
   if (error || !data) {
-    return { success: false, error: error?.message || 'Error al generar la tarjeta correlativa' };
+    return { success: false, error: 'Error al generar la tarjeta correlativa' };
   }
 
   revalidatePath('/taller');
@@ -63,7 +63,7 @@ export async function advanceBoardStep(
   });
 
   if (error || !data) {
-    return { success: false, error: error?.message || 'Error al avanzar pipeline de la tarjeta' };
+    return { success: false, error: 'Error al avanzar pipeline de la tarjeta' };
   }
 
   revalidatePath('/taller');
@@ -127,16 +127,21 @@ export async function updateComponentStatus(
   }
 
   const supabase = await createClient();
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('board_components')
     .update({ status: parsed.data.status })
-    .eq('id', parsed.data.componentId);
+    .eq('id', parsed.data.componentId)
+    .select('board_id')
+    .single();
 
   if (error) {
     return { success: false, error: 'Error al actualizar estado del componente' };
   }
 
   revalidatePath('/taller');
+  if (data?.board_id) {
+    revalidatePath(`/taller/${data.board_id}`);
+  }
   return { success: true, data: null };
 }
 

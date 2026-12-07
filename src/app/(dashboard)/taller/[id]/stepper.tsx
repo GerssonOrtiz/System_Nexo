@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { advanceBoardStep } from '@/actions/taller';
 import { toast } from 'sonner';
 import type { RepairStep, BoardStatus, BoardStep } from '@/lib/supabase/types';
-import { ArrowRight, CheckCircle2, Circle, Loader2, Sparkles } from 'lucide-react';
+import { CheckCircle2, Circle, Loader2, Sparkles } from 'lucide-react';
 import { formatDate } from '@/lib/utils';
 
 interface Props {
@@ -77,10 +77,9 @@ export function BoardStepper({ boardId, currentStep, status, completedSteps }: P
 
       {/* Stepper Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        {pipelineOrder.map((item, idx) => {
+        {pipelineOrder.map((item) => {
           const isDone = completedMap.has(item.step) && completedMap.get(item.step) !== null;
           const isCurrent = currentStep === item.step && !isDone;
-          const isPending = !isDone && !isCurrent;
 
           return (
             <div

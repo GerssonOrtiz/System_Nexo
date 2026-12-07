@@ -2,6 +2,10 @@ import { createClient } from '@supabase/supabase-js';
 import * as fs from 'fs';
 
 function loadEnv() {
+  if (!fs.existsSync('.env.local')) {
+    console.error('ERROR: No se encontró el archivo .env.local');
+    process.exit(1);
+  }
   const envContent = fs.readFileSync('.env.local', 'utf8');
   const env = {};
   for (const line of envContent.split(/\r?\n/)) {
@@ -10,11 +14,32 @@ function loadEnv() {
     const eqIdx = trimmed.indexOf('=');
     if (eqIdx !== -1) {
       const key = trimmed.slice(0, eqIdx).trim();
-      const val = trimmed.slice(eqIdx + 1).trim();
+      let val = trimmed.slice(eqIdx + 1).trim();
+      if (
+        (val.startsWith('"') && val.endsWith('"')) ||
+        (val.startsWith("'") && val.endsWith("'"))
+      ) {
+        val = val.slice(1, -1);
+      }
       env[key] = val;
     }
   }
   return env;
+}
+
+async function findUserByEmail(supabase, email) {
+  let page = 1;
+  const perPage = 100;
+  while (true) {
+    const { data, error } = await supabase.auth.admin.listUsers({ page, perPage });
+    if (error) {
+      throw new Error(`Error listando usuarios: ${error.message}`);
+    }
+    const found = data?.users.find((u) => u.email === email);
+    if (found) return found;
+    if (!data?.users || data.users.length < perPage) return null;
+    page += 1;
+  }
 }
 
 async function main() {
@@ -33,7 +58,17 @@ async function main() {
 
   const username = 'venllas';
   const email = 'venllas@cabelab.local';
-  const password = process.argv[2] || 'Venllas2026!';
+  const args = process.argv.slice(2);
+  const resetPassword = args.includes('--reset-password');
+  const cliPassword = args.find((arg) => !arg.startsWith('--'));
+  const password = cliPassword || process.env.SUPERADMIN_PASSWORD || env.SUPERADMIN_PASSWORD;
+
+  if (!password || password.length < 6) {
+    console.error(
+      'ERROR: Debes proporcionar una contraseña (>= 6 caracteres) vía argumento CLI o variable SUPERADMIN_PASSWORD.'
+    );
+    process.exit(1);
+  }
 
   console.log(`Verificando o creando usuario ${email}...`);
 
@@ -53,16 +88,24 @@ async function main() {
   if (createError) {
     if (createError.message.toLowerCase().includes('already') || createError.message.toLowerCase().includes('registered')) {
       console.log('El usuario ya existe en Supabase Auth. Buscando ID...');
-      const { data: listData } = await supabase.auth.admin.listUsers();
-      const existing = listData?.users.find((u) => u.email === email);
+      const existing = await findUserByEmail(supabase, email);
       if (!existing) {
         console.error('No se pudo encontrar el usuario existente:', createError.message);
         process.exit(1);
       }
       userId = existing.id;
-      // Actualizar password
-      await supabase.auth.admin.updateUserById(userId, { password });
-      console.log('Contraseña actualizada para el usuario existente.');
+      if (resetPassword) {
+        const { error: updateError } = await supabase.auth.admin.updateUserById(userId, {
+          password,
+        });
+        if (updateError) {
+          console.error('Error al actualizar la contraseña:', updateError.message);
+          process.exit(1);
+        }
+        console.log('Contraseña actualizada para el usuario existente (--reset-password).');
+      } else {
+        console.log('Usuario existente conservado sin modificar contraseña (usa --reset-password para cambiarla).');
+      }
     } else {
       console.error('Error al crear usuario en Auth:', createError.message);
       process.exit(1);
@@ -95,7 +138,7 @@ async function main() {
   console.log('¡SUPERADMIN VENLLAS CREADO Y CONFIGURADO CON ÉXITO!');
   console.log(`Usuario: ${username}`);
   console.log(`Correo interno: ${email}`);
-  console.log(`Contraseña: ${password}`);
+  console.log('Contraseña: [OCULTA POR SEGURIDAD]');
   console.log('========================================================');
 }
 

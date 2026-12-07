@@ -11,16 +11,10 @@ interface Props {
   components: BoardComponent[];
 }
 
-const statusBadges: Record<ComponentStatus, { label: string; className: string }> = {
-  REQUERIDO: { label: 'Requerido', className: 'bg-red-500/10 text-red-400 border-red-500/20' },
-  SOLICITADO: { label: 'Solicitado', className: 'bg-amber-500/10 text-amber-400 border-amber-500/20' },
-  EN_STOCK: { label: 'En Stock', className: 'bg-blue-500/10 text-blue-400 border-blue-500/20' },
-  INSTALADO: { label: 'Instalado', className: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' },
-};
-
 export function BoardBomSection({ boardId, components }: Props) {
   const [showAdd, setShowAdd] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [updatingIds, setUpdatingIds] = useState<Record<string, boolean>>({});
   const [designator, setDesignator] = useState('');
   const [partNumber, setPartNumber] = useState('');
   const [pkg, setPkg] = useState('');
@@ -51,10 +45,20 @@ export function BoardBomSection({ boardId, components }: Props) {
   }
 
   async function handleStatusChange(componentId: string, status: ComponentStatus) {
+    if (updatingIds[componentId]) return;
+    setUpdatingIds((prev) => ({ ...prev, [componentId]: true }));
+
     const res = await updateComponentStatus({
       componentId,
       status,
     });
+
+    setUpdatingIds((prev) => {
+      const next = { ...prev };
+      delete next[componentId];
+      return next;
+    });
+
     if (res.success) {
       toast.success('Estado del componente actualizado');
     } else {
@@ -141,7 +145,7 @@ export function BoardBomSection({ boardId, components }: Props) {
           </p>
         ) : (
           components.map((c) => {
-            const badge = statusBadges[c.status];
+            const isUpdating = Boolean(updatingIds[c.id]);
             return (
               <div
                 key={c.id}
@@ -157,9 +161,10 @@ export function BoardBomSection({ boardId, components }: Props) {
 
                 <div className="shrink-0">
                   <select
+                    disabled={isUpdating}
                     value={c.status}
                     onChange={(e) => handleStatusChange(c.id, e.target.value as ComponentStatus)}
-                    className="px-2 py-1 bg-slate-900 border border-slate-700 rounded-lg text-[11px] font-semibold text-slate-200 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                    className="px-2 py-1 bg-slate-900 border border-slate-700 rounded-lg text-[11px] font-semibold text-slate-200 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50"
                   >
                     <option value="REQUERIDO">Requerido</option>
                     <option value="SOLICITADO">Solicitado</option>

@@ -1,8 +1,10 @@
+import 'server-only';
+import { cache } from 'react';
 import { createClient } from './supabase/server';
 import type { Profile, UserRole } from './supabase/types';
 import { redirect } from 'next/navigation';
 
-export async function getCurrentProfile(): Promise<Profile | null> {
+export const getCurrentProfile = cache(async (): Promise<Profile | null> => {
   const supabase = await createClient();
   const {
     data: { user },
@@ -20,7 +22,7 @@ export async function getCurrentProfile(): Promise<Profile | null> {
   if (!profile.is_active || profile.deleted_at !== null) return null;
 
   return profile as Profile;
-}
+});
 
 export async function requireAuth(): Promise<Profile> {
   const profile = await getCurrentProfile();

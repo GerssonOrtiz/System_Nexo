@@ -33,15 +33,15 @@ El sistema cuenta con 14 rutas estructuradas bajo el Next.js App Router, todas t
 - **Detalle de Ticket (`/tickets/[id]`):** Permite mantener una conversación interactiva. Los administradores disponen de un checkbox para marcar comentarios como "Nota interna (oculta al solicitante)".
 
 ### Taller de Tarjetas (`/taller`)
-- **Acceso:** Exclusivo `ADMIN_TI`.
+- **Acceso:** Exclusivo `ADMIN_TI` (la ruta `/taller/nueva` valida `requireRole(['ADMIN_TI'])` en el Server Component y delega el formulario a `new-board-form.tsx`).
 - **Ficha Técnica (`/taller/[id]`):**
   - **Pipeline Stepper:** Muestra el progreso secuencial de 4 etapas (Diagnóstico, Reparación, Pruebas y Entrega) con marcas de tiempo `completed_at` y diálogo para adjuntar notas técnicas al avanzar.
   - **BOM (Lista de Materiales):** Alta de componentes por designador (`R12`, `C45`, `U3`), número de parte y encapsulado. Control de estado (`REQUERIDO`, `SOLICITADO`, `EN_STOCK`, `INSTALADO`).
   - **Bitácora Técnica:** Registro de notas de trabajo, alertas y mediciones de osciloscopio o multímetro (`TP3`, `3.3V`).
 
 ### Base de Conocimiento (`/kb`)
-- **Acceso:** Lectura para todos los usuarios autenticados (solo artículos con `is_published = true`). Edición y borradores exclusivos para `ADMIN_TI`.
-- **Visor (`/kb/[slug]`):** Formato enriquecido en Markdown con tags, autor y conteo de vistas en tiempo real.
+- **Acceso:** Lectura para todos los usuarios autenticados (solo artículos con `is_published = true`). Edición y borradores exclusivos para `ADMIN_TI` (la ruta `/kb/nuevo` valida `requireRole(['ADMIN_TI'])` en el Server Component y delega el formulario a `new-kb-form.tsx`).
+- **Visor (`/kb/[slug]`):** Formato enriquecido con tags, autor y conteo de vistas (`incrementArticleViews` exige `getCurrentProfile()` y validación Zod UUID del `articleId`).
 
 ### Gestión de Usuarios (`/admin/usuarios`)
 - **Acceso:** Exclusivo `ADMIN_TI`.

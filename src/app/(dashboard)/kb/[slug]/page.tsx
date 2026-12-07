@@ -3,7 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { formatDate } from '@/lib/utils';
-import { BookOpen, ArrowLeft, Eye, Clock, Tag, User } from 'lucide-react';
+import { ArrowLeft, Eye, Clock, User } from 'lucide-react';
 import { incrementArticleViews } from '@/actions/kb';
 
 interface PageProps {
@@ -12,7 +12,7 @@ interface PageProps {
 
 export default async function KbArticleDetailPage({ params }: PageProps) {
   const { slug } = await params;
-  const profile = await requireAuth();
+  await requireAuth();
   const supabase = await createClient();
 
   // RLS garantiza que si no es admin, solo devuelve publicados

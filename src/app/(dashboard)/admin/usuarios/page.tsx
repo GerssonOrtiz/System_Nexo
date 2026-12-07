@@ -1,7 +1,7 @@
 import { requireRole } from '@/lib/auth';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { UserManagementTable } from './user-table';
-import { Users, UserPlus } from 'lucide-react';
+import { Users } from 'lucide-react';
 import type { Profile } from '@/lib/supabase/types';
 
 export default async function AdminUsersPage() {

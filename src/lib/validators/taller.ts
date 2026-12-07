@@ -7,7 +7,7 @@ export const createBoardSchema = z.object({
 
 export const advanceStepSchema = z.object({
   boardId: z.string().uuid(),
-  note: z.string().trim().optional(),
+  note: z.string().trim().max(1000, 'La nota no puede exceder 1000 caracteres').optional(),
 });
 
 export const addComponentSchema = z.object({
@@ -26,12 +26,12 @@ export const updateComponentStatusSchema = z.object({
 export const addLogSchema = z.object({
   boardId: z.string().uuid(),
   kind: z.enum(['NOTA_TECNICA', 'MEDICION', 'CAMBIO_ESTADO', 'ALERTA']),
-  body: z.string().trim().min(1, 'El detalle de la bitácora es requerido'),
+  body: z.string().trim().min(1, 'El detalle de la bitácora es requerido').max(5000, 'El detalle no puede exceder 5000 caracteres'),
   measurement: z
     .object({
-      point: z.string().trim(),
-      value: z.number(),
-      unit: z.string().trim(),
+      point: z.string().trim().min(1).max(100),
+      value: z.number().finite(),
+      unit: z.string().trim().min(1).max(30),
     })
     .optional()
     .nullable(),

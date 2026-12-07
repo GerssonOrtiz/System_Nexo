@@ -16,10 +16,13 @@ export default async function AuditLogPage() {
 
   // Perfiles de los actores
   const actorIds = Array.from(new Set(logs?.map((l) => l.actor_id).filter(Boolean) as string[]));
-  const { data: actors } = await supabase
-    .from('profiles')
-    .select('id, full_name, username')
-    .in('id', actorIds);
+  const { data: actors } =
+    actorIds.length > 0
+      ? await supabase
+          .from('profiles')
+          .select('id, full_name, username')
+          .in('id', actorIds)
+      : { data: [] };
 
   const actorMap = new Map((actors ?? []).map((a) => [a.id, a]));
 
@@ -38,7 +41,7 @@ export default async function AuditLogPage() {
       <div className="glass-card rounded-2xl overflow-hidden">
         {error && (
           <div className="p-6 text-center text-sm text-red-400">
-            Error al consultar logs: {error.message}
+            Error al consultar los registros de auditoría.
           </div>
         )}
 

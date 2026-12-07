@@ -6,7 +6,7 @@ import { formatDate } from '@/lib/utils';
 import { BoardStepper } from './stepper';
 import { BoardBomSection } from './bom-section';
 import { BoardLogsSection } from './logs-section';
-import { ArrowLeft, Clock, User, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, Clock } from 'lucide-react';
 import type { RepairStep, BoardStatus } from '@/lib/supabase/types';
 
 interface PageProps {
@@ -30,33 +30,34 @@ export default async function BoardDetailPage({ params }: PageProps) {
     notFound();
   }
 
-  // Pasos completados
-  const { data: steps } = await supabase
-    .from('board_steps')
-    .select('id, board_id, step, started_at, completed_at')
-    .eq('board_id', id)
-    .order('started_at', { ascending: true });
-
-  // Componentes BOM
-  const { data: components } = await supabase
-    .from('board_components')
-    .select('id, board_id, designator, part_number, package, status')
-    .eq('board_id', id)
-    .order('designator', { ascending: true });
-
-  // Bitácora
-  const { data: logs } = await supabase
-    .from('board_logs')
-    .select('id, board_id, kind, body, measurement, created_at, author_id')
-    .eq('board_id', id)
-    .order('created_at', { ascending: false });
-
-  // Creador
-  const { data: creator } = await supabase
-    .from('profiles')
-    .select('full_name, username')
-    .eq('id', board.created_by)
-    .single();
+  // Consultas independientes en paralelo
+  const [
+    { data: steps },
+    { data: components },
+    { data: logs },
+    { data: creator },
+  ] = await Promise.all([
+    supabase
+      .from('board_steps')
+      .select('id, board_id, step, started_at, completed_at')
+      .eq('board_id', id)
+      .order('started_at', { ascending: true }),
+    supabase
+      .from('board_components')
+      .select('id, board_id, designator, part_number, package, status')
+      .eq('board_id', id)
+      .order('designator', { ascending: true }),
+    supabase
+      .from('board_logs')
+      .select('id, board_id, kind, body, measurement, created_at, author_id')
+      .eq('board_id', id)
+      .order('created_at', { ascending: false }),
+    supabase
+      .from('profiles')
+      .select('full_name, username')
+      .eq('id', board.created_by)
+      .single(),
+  ]);
 
   return (
     <div className="max-w-5xl mx-auto space-y-8">

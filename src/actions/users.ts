@@ -13,6 +13,25 @@ import {
   INTERNAL_DOMAIN,
 } from '@/lib/validators/users';
 import type { ActionResult } from '@/lib/types';
+import type { Json } from '@/lib/supabase/types';
+
+async function logAdminAudit(entry: {
+  actorId: string;
+  action: string;
+  entityId: string;
+  diff: Json;
+}): Promise<void> {
+  const { error } = await supabaseAdmin.from('audit_logs').insert({
+    actor_id: entry.actorId,
+    action: entry.action,
+    entity: 'profiles',
+    entity_id: entry.entityId,
+    diff: entry.diff,
+  });
+  if (error) {
+    console.warn('Error registrando auditoría administrativa:', error.message);
+  }
+}
 
 export async function loginAction(
   _prevState: unknown,
@@ -29,7 +48,7 @@ export async function loginAction(
     };
   }
 
-  const email = `${parsed.data.username.toLowerCase()}@${INTERNAL_DOMAIN}`;
+  const email = `${parsed.data.username}@${INTERNAL_DOMAIN}`;
   const supabase = await createClient();
 
   const { data, error } = await supabase.auth.signInWithPassword({
@@ -83,10 +102,10 @@ export async function createUser(
   const { username, fullName, role, tempPassword } = parsed.data;
 
   const { data, error } = await supabaseAdmin.auth.admin.createUser({
-    email: `${username.toLowerCase()}@${INTERNAL_DOMAIN}`,
+    email: `${username}@${INTERNAL_DOMAIN}`,
     password: tempPassword,
     email_confirm: true,
-    user_metadata: { username: username.toLowerCase(), full_name: fullName },
+    user_metadata: { username, full_name: fullName },
   });
 
   if (error || !data.user) {
@@ -104,19 +123,18 @@ export async function createUser(
       .eq('id', data.user.id);
 
     if (roleError) {
+      await supabaseAdmin.auth.admin.deleteUser(data.user.id);
       return {
         success: false,
-        error: 'Usuario creado pero no se pudo asignar el rol de ADMIN_TI',
+        error: 'No se pudo asignar el rol de ADMIN_TI; creación revertida',
       };
     }
   }
 
-  // Registro de auditoría
-  await supabaseAdmin.from('audit_logs').insert({
-    actor_id: me.id,
+  await logAdminAudit({
+    actorId: me.id,
     action: 'INSERT',
-    entity: 'profiles',
-    entity_id: data.user.id,
+    entityId: data.user.id,
     diff: { created_by_admin: true, username, role },
   });
 
@@ -142,20 +160,33 @@ export async function setUserActive(
     return { success: false, error: 'No puedes desactivarte a ti mismo' };
   }
 
-  const { error } = await supabaseAdmin
+  const { data: updatedProfile, error } = await supabaseAdmin
     .from('profiles')
     .update({ is_active: active })
-    .eq('id', userId);
+    .eq('id', userId)
+    .select('id')
+    .maybeSingle();
 
-  if (error) {
+  if (error || !updatedProfile) {
     return { success: false, error: 'No se pudo actualizar el estado del usuario' };
   }
 
-  await supabaseAdmin.from('audit_logs').insert({
-    actor_id: me.id,
+  const { error: authError } = await supabaseAdmin.auth.admin.updateUserById(userId, {
+    ban_duration: active ? 'none' : '876000h',
+  });
+
+  if (authError) {
+    await supabaseAdmin
+      .from('profiles')
+      .update({ is_active: !active })
+      .eq('id', userId);
+    return { success: false, error: 'No se pudo sincronizar el estado de sesión en Auth' };
+  }
+
+  await logAdminAudit({
+    actorId: me.id,
     action: 'UPDATE',
-    entity: 'profiles',
-    entity_id: userId,
+    entityId: userId,
     diff: { is_active: { after: active } },
   });
 
@@ -185,11 +216,10 @@ export async function resetUserPassword(
     return { success: false, error: 'Error al restablecer la contraseña en Auth' };
   }
 
-  await supabaseAdmin.from('audit_logs').insert({
-    actor_id: me.id,
+  await logAdminAudit({
+    actorId: me.id,
     action: 'UPDATE',
-    entity: 'profiles',
-    entity_id: userId,
+    entityId: userId,
     diff: { password_reset_by_superadmin: true },
   });
 

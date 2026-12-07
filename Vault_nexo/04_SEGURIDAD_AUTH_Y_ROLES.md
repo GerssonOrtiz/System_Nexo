@@ -12,7 +12,9 @@ Supabase Auth opera nativamente mediante correos electrónicos. Para brindar una
    $$\text{email} = \text{username} + \text{"@cabelab.local"}$$
 3. Se invoca `signInWithPassword` con dicho correo.
 4. Las cookies de sesión HttpOnly son gestionadas automáticamente por `@supabase/ssr`.
-5. Si un usuario tiene `is_active = false` o `deleted_at IS NOT NULL`, el layout y el Server Action revocan la sesión de inmediato.
+5. El middleware (`src/middleware.ts`) opera en modo **fail-closed**: si faltan `NEXT_PUBLIC_SUPABASE_URL` o `NEXT_PUBLIC_SUPABASE_ANON_KEY`, redirige a `/login?error=config` (o responde `503` en `/login`).
+6. Si un usuario tiene `is_active = false` o `deleted_at IS NOT NULL`, `requireAuth()` revoca/bloquea el acceso; además, `setUserActive` sincroniza el bloqueo en Supabase Auth (`ban_duration: active ? 'none' : '876000h'`) con rollback de `profiles.is_active` si falla la sincronización con Auth, evitando bucles de redirección.
+7. En `createUser`, si falla la asignación de rol en `profiles`, se elimina el usuario recién creado en `auth.users` (rollback) para evitar cuentas huérfanas. En `kb.ts`, `incrementArticleViews` exige sesión activa (`getCurrentProfile()`) y validación Zod UUID.
 
 ---
 

@@ -9,7 +9,8 @@ export const createTicketSchema = z.object({
   description: z
     .string()
     .trim()
-    .min(5, 'La descripción debe tener al menos 5 caracteres'),
+    .min(5, 'La descripción debe tener al menos 5 caracteres')
+    .max(10000, 'La descripción no puede exceder 10000 caracteres'),
   priority: z.enum(['BAJA', 'MEDIA', 'ALTA', 'CRITICA']).default('MEDIA'),
 });
 
