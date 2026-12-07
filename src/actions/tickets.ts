@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
+import { supabaseAdmin } from '@/lib/supabase/admin';
 import { getCurrentProfile } from '@/lib/auth';
 import {
   addCommentSchema,
@@ -157,14 +158,15 @@ export async function deleteTicket(
     return { success: false, error: 'Datos inválidos' };
   }
 
-  const supabase = await createClient();
-  const { error } = await supabase
+  const { data, error } = await supabaseAdmin
     .from('tickets')
     .update({ deleted_at: new Date().toISOString() })
     .eq('id', parsed.data.ticketId)
-    .is('deleted_at', null);
+    .is('deleted_at', null)
+    .select('id')
+    .maybeSingle();
 
-  if (error) {
+  if (error || !data) {
     return { success: false, error: 'No se pudo eliminar el ticket' };
   }
 
