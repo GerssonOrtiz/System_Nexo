@@ -2,16 +2,21 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Clock, Search, Ticket, Plus } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { Clock, Search, Ticket, Plus, User, X, Trash2, Loader2 } from 'lucide-react';
 import { formatDate } from '@/lib/utils';
+import { deleteTicket, updateTicketStatus } from '@/actions/tickets';
+import { toast } from 'sonner';
 import type { TicketPriority, TicketStatus } from '@/lib/supabase/types';
 
 export interface TicketListItem {
   id: string;
   title: string;
+  description: string;
   status: TicketStatus;
   priority: TicketPriority;
   created_at: string;
+  requester_name: string;
 }
 
 const statusBadges: Record<TicketStatus, { label: string; className: string }> = {
@@ -23,10 +28,10 @@ const statusBadges: Record<TicketStatus, { label: string; className: string }> =
 };
 
 const priorityBadges: Record<TicketPriority, { label: string; className: string }> = {
-  BAJA: { label: 'Baja', className: 'text-slate-400' },
-  MEDIA: { label: 'Media', className: 'text-neon-blue' },
-  ALTA: { label: 'Alta', className: 'text-amber-400 font-semibold' },
-  CRITICA: { label: 'Crítica', className: 'text-red-400 font-bold' },
+  BAJA: { label: 'Baja', className: 'bg-slate-500/10 text-slate-400 border-slate-500/20' },
+  MEDIA: { label: 'Media', className: 'bg-neon-blue/10 text-neon-blue border-neon-blue/20' },
+  ALTA: { label: 'Alta', className: 'bg-amber-500/10 text-amber-400 border-amber-500/20' },
+  CRITICA: { label: 'Crítica', className: 'bg-red-500/10 text-red-400 border-red-500/20 font-semibold' },
 };
 
 const statusTabs: { value: 'ALL' | TicketStatus; label: string }[] = [
@@ -38,10 +43,21 @@ const statusTabs: { value: 'ALL' | TicketStatus; label: string }[] = [
   { value: 'CERRADO', label: 'Cerrados' },
 ];
 
-export function TicketsBoard({ tickets }: { tickets: TicketListItem[] }) {
+export function TicketsBoard({
+  tickets: initialTickets,
+  isAdmin,
+}: {
+  tickets: TicketListItem[];
+  isAdmin: boolean;
+}) {
+  const router = useRouter();
+  const [tickets, setTickets] = useState<TicketListItem[]>(initialTickets);
   const [statusFilter, setStatusFilter] = useState<'ALL' | TicketStatus>('ALL');
   const [priorityFilter, setPriorityFilter] = useState<'ALL' | TicketPriority>('ALL');
   const [query, setQuery] = useState('');
+  const [selected, setSelected] = useState<TicketListItem | null>(null);
+  const [updatingStatus, setUpdatingStatus] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const counts = useMemo(() => {
     const map: Record<string, number> = { ALL: tickets.length };
@@ -56,10 +72,53 @@ export function TicketsBoard({ tickets }: { tickets: TicketListItem[] }) {
     return tickets.filter((t) => {
       if (statusFilter !== 'ALL' && t.status !== statusFilter) return false;
       if (priorityFilter !== 'ALL' && t.priority !== priorityFilter) return false;
-      if (q && !t.title.toLowerCase().includes(q) && !t.id.toLowerCase().includes(q)) return false;
+      if (
+        q &&
+        !t.title.toLowerCase().includes(q) &&
+        !t.id.toLowerCase().includes(q) &&
+        !t.requester_name.toLowerCase().includes(q)
+      ) {
+        return false;
+      }
       return true;
     });
   }, [tickets, statusFilter, priorityFilter, query]);
+
+  async function handleStatusChange(nextStatus: TicketStatus) {
+    if (!selected || !isAdmin) return;
+    setUpdatingStatus(true);
+    const res = await updateTicketStatus({ ticketId: selected.id, status: nextStatus });
+    setUpdatingStatus(false);
+
+    if (res.success) {
+      toast.success('Estado actualizado');
+      setTickets((prev) =>
+        prev.map((t) => (t.id === selected.id ? { ...t, status: nextStatus } : t))
+      );
+      setSelected((prev) => (prev ? { ...prev, status: nextStatus } : null));
+      router.refresh();
+    } else {
+      toast.error(res.error);
+    }
+  }
+
+  async function handleDelete() {
+    if (!selected) return;
+    if (!confirm('¿Estás seguro de que deseas eliminar este ticket?')) return;
+
+    setDeleting(true);
+    const res = await deleteTicket({ ticketId: selected.id });
+    setDeleting(false);
+
+    if (res.success) {
+      toast.success('Ticket eliminado');
+      setTickets((prev) => prev.filter((t) => t.id !== selected.id));
+      setSelected(null);
+      router.refresh();
+    } else {
+      toast.error(res.error);
+    }
+  }
 
   if (tickets.length === 0) {
     return (
@@ -119,7 +178,7 @@ export function TicketsBoard({ tickets }: { tickets: TicketListItem[] }) {
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Buscar por título o ID..."
+            placeholder="Buscar por título, solicitante o ID..."
             className="w-full pl-10 pr-4 py-2 bg-bg-elevated border border-white/10 rounded-xl text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-neon-blue"
           />
         </div>
@@ -136,8 +195,16 @@ export function TicketsBoard({ tickets }: { tickets: TicketListItem[] }) {
         </select>
       </div>
 
-      {/* Filtered List */}
+      {/* Structured Table-like List */}
       <div className="glass-card rounded-2xl overflow-hidden">
+        <div className="hidden md:grid md:grid-cols-12 gap-4 px-5 py-3 border-b border-white/10 text-[11px] font-semibold uppercase tracking-wider text-slate-400 bg-white/[0.02]">
+          <div className="col-span-5">Ticket</div>
+          <div className="col-span-2">Solicitante</div>
+          <div className="col-span-2">Estado</div>
+          <div className="col-span-1">Prioridad</div>
+          <div className="col-span-2 text-right">Fecha</div>
+        </div>
+
         {filtered.length === 0 ? (
           <div className="p-10 text-center text-sm text-slate-400">
             No se encontraron tickets con los filtros actuales.
@@ -147,46 +214,157 @@ export function TicketsBoard({ tickets }: { tickets: TicketListItem[] }) {
             {filtered.map((ticket) => {
               const status = statusBadges[ticket.status] || {
                 label: ticket.status,
-                className: 'bg-slate-800 text-slate-300',
+                className: 'bg-slate-800 text-slate-300 border-white/10',
               };
               const priority = priorityBadges[ticket.priority] || {
                 label: ticket.priority,
-                className: 'text-slate-300',
+                className: 'bg-slate-800 text-slate-300 border-white/10',
               };
 
               return (
-                <Link
+                <button
                   key={ticket.id}
-                  href={`/tickets/${ticket.id}`}
-                  className="p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 hover:bg-neon-blue/5 transition-colors block"
+                  type="button"
+                  onClick={() => setSelected(ticket)}
+                  className="w-full text-left px-5 py-4 grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-4 items-center hover:bg-neon-blue/5 transition-colors cursor-pointer"
                 >
-                  <div className="space-y-1.5 min-w-0">
-                    <div className="flex items-center gap-2.5 flex-wrap">
-                      <span className="text-[11px] font-mono text-slate-500">
+                  <div className="md:col-span-5 min-w-0 space-y-1">
+                    <div className="flex items-center gap-2">
+                      <span className="text-[11px] font-mono text-neon-blue/80">
                         #{ticket.id.slice(0, 8)}
                       </span>
-                      <span className={`text-[11px] font-medium px-2 py-0.5 rounded-full border ${status.className}`}>
-                        {status.label}
-                      </span>
-                      <span className="text-xs text-slate-500">&bull;</span>
-                      <span className={`text-xs ${priority.className}`}>
-                        Prioridad {priority.label}
-                      </span>
+                      <h3 className="text-sm font-semibold text-slate-100 truncate">
+                        {ticket.title}
+                      </h3>
                     </div>
-                    <h3 className="text-base font-semibold text-slate-100 hover:text-neon-blue transition-colors truncate">
-                      {ticket.title}
-                    </h3>
+                    <p className="text-xs text-slate-400 truncate">
+                      {ticket.description}
+                    </p>
                   </div>
-                  <div className="flex items-center gap-2 text-xs text-slate-400 shrink-0">
-                    <Clock className="h-3.5 w-3.5 text-slate-500" />
+
+                  <div className="md:col-span-2 flex items-center gap-1.5 text-xs text-slate-300 truncate">
+                    <User className="h-3.5 w-3.5 text-slate-500 shrink-0" />
+                    <span className="truncate">{ticket.requester_name}</span>
+                  </div>
+
+                  <div className="md:col-span-2">
+                    <span className={`inline-flex text-[11px] font-medium px-2.5 py-0.5 rounded-full border ${status.className}`}>
+                      {status.label}
+                    </span>
+                  </div>
+
+                  <div className="md:col-span-1">
+                    <span className={`inline-flex text-[11px] px-2 py-0.5 rounded-full border ${priority.className}`}>
+                      {priority.label}
+                    </span>
+                  </div>
+
+                  <div className="md:col-span-2 flex items-center md:justify-end gap-1.5 text-xs text-slate-400">
+                    <Clock className="h-3.5 w-3.5 text-slate-500 shrink-0" />
                     <span>{formatDate(ticket.created_at)}</span>
                   </div>
-                </Link>
+                </button>
               );
             })}
           </div>
         )}
       </div>
+
+      {/* Floating Ticket Detail Modal */}
+      {selected && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
+          onClick={() => setSelected(null)}
+        >
+          <div
+            className="glass-card w-full max-w-2xl rounded-2xl p-6 sm:p-7 shadow-2xl border border-white/15 space-y-5 max-h-[88vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-4 pb-4 border-b border-white/10">
+              <div className="space-y-2 min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-[11px] font-mono uppercase tracking-wider text-neon-blue font-semibold bg-neon-blue/10 px-2.5 py-0.5 rounded-md border border-neon-blue/20">
+                    Ticket #{selected.id.slice(0, 8)}
+                  </span>
+                  <span className={`text-[11px] font-medium px-2.5 py-0.5 rounded-full border ${priorityBadges[selected.priority].className}`}>
+                    Prioridad {priorityBadges[selected.priority].label}
+                  </span>
+                </div>
+                <h2 className="text-xl font-bold text-white leading-snug">
+                  {selected.title}
+                </h2>
+                <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400">
+                  <span className="inline-flex items-center gap-1.5">
+                    <User className="h-3.5 w-3.5 text-slate-500" />
+                    <strong className="text-slate-200">{selected.requester_name}</strong>
+                  </span>
+                  <span>&bull;</span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Clock className="h-3.5 w-3.5 text-slate-500" />
+                    {formatDate(selected.created_at)}
+                  </span>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setSelected(null)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                aria-label="Cerrar"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="space-y-2">
+              <h3 className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                Descripción
+              </h3>
+              <div className="p-4 rounded-xl bg-bg-elevated border border-white/10 text-sm text-slate-200 whitespace-pre-wrap leading-relaxed">
+                {selected.description}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-white/10">
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-slate-400">Estado:</span>
+                {isAdmin ? (
+                  <select
+                    value={selected.status}
+                    disabled={updatingStatus}
+                    onChange={(e) => handleStatusChange(e.target.value as TicketStatus)}
+                    className="px-3 py-1.5 rounded-lg bg-bg-elevated border border-white/10 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-neon-blue"
+                  >
+                    <option value="ABIERTO">Abierto</option>
+                    <option value="EN_PROGRESO">En Progreso</option>
+                    <option value="EN_ESPERA">En Espera</option>
+                    <option value="RESUELTO">Resuelto</option>
+                    <option value="CERRADO">Cerrado</option>
+                  </select>
+                ) : (
+                  <span className={`text-xs font-medium px-2.5 py-1 rounded-full border ${statusBadges[selected.status].className}`}>
+                    {statusBadges[selected.status].label}
+                  </span>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={handleDelete}
+                disabled={deleting}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-medium bg-red-500/10 text-red-400 border border-red-500/20 hover:bg-red-500/20 disabled:opacity-50 transition-colors cursor-pointer"
+              >
+                {deleting ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Trash2 className="h-3.5 w-3.5" />
+                )}
+                <span>Eliminar ticket</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

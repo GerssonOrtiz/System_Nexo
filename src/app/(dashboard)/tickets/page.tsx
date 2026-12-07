@@ -9,10 +9,35 @@ export default async function TicketsPage() {
 
   const { data: tickets, error } = await supabase
     .from('tickets')
-    .select('id, title, status, priority, created_at')
+    .select('id, title, description, status, priority, created_at, requester_id')
     .is('deleted_at', null)
     .order('created_at', { ascending: false })
     .limit(100);
+
+  const requesterIds = Array.from(
+    new Set((tickets ?? []).map((t) => t.requester_id).filter(Boolean))
+  );
+
+  let requesterMap: Record<string, string> = {};
+  if (requesterIds.length > 0) {
+    const { data: profiles } = await supabase
+      .from('profiles')
+      .select('id, full_name')
+      .in('id', requesterIds);
+    requesterMap = Object.fromEntries(
+      (profiles ?? []).map((p) => [p.id, p.full_name])
+    );
+  }
+
+  const enrichedTickets: TicketListItem[] = (tickets ?? []).map((t) => ({
+    id: t.id,
+    title: t.title,
+    description: t.description,
+    status: t.status,
+    priority: t.priority,
+    created_at: t.created_at,
+    requester_name: requesterMap[t.requester_id] ?? 'Usuario',
+  }));
 
   return (
     <div className="space-y-6">
@@ -45,7 +70,10 @@ export default async function TicketsPage() {
           <span>Error al conectar con la base de datos de tickets: {error.message}</span>
         </div>
       ) : (
-        <TicketsBoard tickets={(tickets ?? []) as TicketListItem[]} />
+        <TicketsBoard
+          tickets={enrichedTickets}
+          isAdmin={profile.role === 'ADMIN_TI'}
+        />
       )}
     </div>
   );
