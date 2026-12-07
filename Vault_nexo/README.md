@@ -9,7 +9,7 @@ Este repositorio contiene la arquitectura, modelos de datos, flujos de seguridad
 
 1. [01_ARQUITECTURA_Y_STACK.md](./01_ARQUITECTURA_Y_STACK.md): Stack tecnológico, App Router, principios de diseño y aislamiento de credenciales.
 2. [02_BASE_DE_DATOS_Y_RLS.md](./02_BASE_DE_DATOS_Y_RLS.md): Esquema de 10 tablas, tipos ENUM, triggers, funciones atómicas RPC y directivas de seguridad RLS.
-3. [03_MODULOS_Y_RUTAS.md](./03_MODULOS_Y_RUTAS.md): Descripción de cada pantalla (Mesa de ayuda, Taller, KB, Auditoría, Gestión de Usuarios).
+3. [03_MODULOS_Y_RUTAS.md](./03_MODULOS_Y_RUTAS.md): Descripción de cada pantalla (Mesa de ayuda, Taller, KB, Gestión de Usuarios).
 4. [04_SEGURIDAD_AUTH_Y_ROLES.md](./04_SEGURIDAD_AUTH_Y_ROLES.md): Flujo de autenticación por username interno (`@cabelab.local`), RBAC, superadmin único (`venllas`) y auditoría append-only.
 5. [05_DESPLIEGUE_Y_OPERACIONES.md](./05_DESPLIEGUE_Y_OPERACIONES.md): Entorno Vercel, Supabase en la nube, scripts de mantenimiento (`create-superadmin.mjs`) y variables de entorno.
 

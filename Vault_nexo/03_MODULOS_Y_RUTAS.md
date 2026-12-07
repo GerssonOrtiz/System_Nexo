@@ -1,6 +1,6 @@
 # 03 — Módulos y Rutas de la Aplicación
 
-El sistema cuenta con 14 rutas estructuradas bajo el Next.js App Router, todas tipadas y renderizadas de forma dinámica/estática según corresponda.
+El sistema cuenta con 13 rutas estructuradas bajo el Next.js App Router, todas tipadas y renderizadas de forma dinámica/estática según corresponda. Incluye `loading.tsx` en `(dashboard)` para transiciones instantáneas y optimización de fondo (`Fondo_Nexo.png`) y logo (`nexo_logo.png`) con `next/image`.
 
 ---
 
@@ -19,8 +19,7 @@ El sistema cuenta con 14 rutas estructuradas bajo el Next.js App Router, todas t
     ├── /kb                        # Base de Conocimiento (artículos públicos/borradores)
     ├── /kb/nuevo                  # Editor de artículos en Markdown (solo ADMIN_TI)
     ├── /kb/[slug]                 # Visor de artículo con conteo de lecturas
-    ├── /admin/usuarios            # Alta de usuarios, reseteo de claves y activación
-    └── /admin/auditoria           # Visor inmutable de eventos y diffs JSON
+    └── /admin/usuarios            # Alta de usuarios, reseteo de claves y activación
 ```
 
 ---
@@ -29,8 +28,9 @@ El sistema cuenta con 14 rutas estructuradas bajo el Next.js App Router, todas t
 
 ### Mesa de Ayuda (`/tickets`)
 - **Acceso:** Todos los usuarios autenticados.
-- **Diferenciación de Rol:** El `SOLICITANTE` ve sus propios tickets; el `ADMIN_TI` ve los tickets de toda la empresa y puede cambiar su estado (`ABIERTO`, `EN_PROGRESO`, `EN_ESPERA`, `RESUELTO`, `CERRADO`).
-- **Detalle de Ticket (`/tickets/[id]`):** Permite mantener una conversación interactiva. Los administradores disponen de un checkbox para marcar comentarios como "Nota interna (oculta al solicitante)".
+- **Organización y Modales:** Listado tabular con códigos secuenciales estandarizados (`TK-001`, `TK-002`, ...), pestañas de estado con contadores, buscador y filtro por prioridad. Tanto la creación de nuevos tickets como la vista de detalle (con comentarios precargados desde el servidor) se abren en ventanas flotantes sin redirección.
+- **Diferenciación de Rol:** El `SOLICITANTE` ve sus propios tickets; el `ADMIN_TI` ve los tickets de toda la empresa y puede cambiar su estado (`ABIERTO`, `EN_PROGRESO`, `EN_ESPERA`, `RESUELTO`, `CERRADO`). Todos los roles pueden eliminar tickets (borrado lógico `deleted_at` vía `supabaseAdmin` en Server Action protegida).
+- **Comentarios:** Hilo interactivo dentro del modal de detalle. Los administradores disponen de un checkbox para marcar comentarios como "Nota interna (oculta al solicitante)".
 
 ### Taller de Tarjetas (`/taller`)
 - **Acceso:** Exclusivo `ADMIN_TI` (la ruta `/taller/nueva` valida `requireRole(['ADMIN_TI'])` en el Server Component y delega el formulario a `new-board-form.tsx`).
@@ -47,7 +47,3 @@ El sistema cuenta con 14 rutas estructuradas bajo el Next.js App Router, todas t
 - **Acceso:** Exclusivo `ADMIN_TI`.
 - **Alta de cuentas:** Creación de usuarios con username, nombre, rol y contraseña temporal.
 - **Controles de Superadmin:** Solo el usuario con `is_superadmin = true` (`venllas`) puede ver y accionar los botones de **Restablecer Contraseña** y **Activar/Desactivar Cuenta**.
-
-### Auditoría (`/admin/auditoria`)
-- **Acceso:** Exclusivo `ADMIN_TI`.
-- **Contenido:** Tabla cronológica con ID, fecha, actor que realizó la acción, tipo de operación (`INSERT`, `UPDATE`, `DELETE`), entidad afectada y diff JSON con los valores anteriores y posteriores.
