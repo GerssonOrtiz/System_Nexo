@@ -124,7 +124,7 @@ html:not(.dark) .text-cyan-300,
 html:not(.dark) .text-cyan-400,
 html:not(.dark) .text-brand-cyan,
 html:not(.dark) .text-neon-blue {
-  color: #0369a1;
+  color: #075985;
 }
 
 html:not(.dark) .text-emerald-200,
@@ -148,7 +148,7 @@ html:not(.dark) .text-rose-300,
 html:not(.dark) .text-rose-400,
 html:not(.dark) .text-red-300,
 html:not(.dark) .text-red-400 {
-  color: #be123c;
+  color: #9f1239;
 }
 
 html:not(.dark) .text-violet-300,
@@ -184,6 +184,12 @@ html:not(.dark) .bg-slate-900,
 html:not(.dark) .bg-bg-forge,
 html:not(.dark) .bg-surface {
   background-color: rgba(255, 255, 255, 0.72);
+}
+
+html:not(.dark) .bg-bg-elevated,
+html:not(.dark) .bg-bg-card {
+  background-color: rgba(255, 255, 255, 0.85);
+  border-color: rgba(15, 23, 42, 0.16);
 }
 
 html:not(.dark) .bg-slate-950\/50,
