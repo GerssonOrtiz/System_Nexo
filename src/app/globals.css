@@ -187,15 +187,15 @@ html:not(.dark) .bg-surface {
 }
 
 html:not(.dark) .bg-bg-elevated {
-  background-color: rgba(15, 23, 42, 0.92);
-  border-color: rgba(255, 255, 255, 0.12);
-  color: #ffffff;
+  background-color: #ffffff;
+  border-color: rgba(15, 23, 42, 0.16);
+  color: #000000;
 }
 
 html:not(.dark) .bg-bg-elevated p,
 html:not(.dark) .bg-bg-elevated span,
 html:not(.dark) .bg-bg-elevated strong {
-  color: #ffffff;
+  color: #000000;
 }
 
 html:not(.dark) .bg-bg-card {
