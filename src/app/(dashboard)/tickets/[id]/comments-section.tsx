@@ -130,7 +130,7 @@ export function TicketCommentsSection({
             <button
               type="submit"
               disabled={loading}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-neon-blue/10 hover:bg-neon-blue/20 border border-neon-blue/30 text-neon-blue font-medium text-xs transition-all shadow-md shadow-neon-blue/5 disabled:opacity-50"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-700 hover:bg-sky-800 border border-sky-800 text-white dark:bg-neon-blue/10 dark:hover:bg-neon-blue/20 dark:border-neon-blue/30 dark:text-neon-blue font-medium text-xs transition-all shadow-md shadow-neon-blue/5 disabled:opacity-50"
             >
               {loading ? (
                 <>

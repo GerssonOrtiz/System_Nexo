@@ -35,7 +35,7 @@ export function DeleteTicketButton({ ticketId }: Props) {
       type="button"
       onClick={handleDelete}
       disabled={loading}
-      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-red-500/10 text-red-400 border border-red-500/20 hover:bg-red-500/20 disabled:opacity-50 transition-colors cursor-pointer"
+      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-rose-700 text-white border border-rose-800 hover:bg-rose-800 dark:bg-red-500/10 dark:text-red-400 dark:border-red-500/20 dark:hover:bg-red-500/20 disabled:opacity-50 transition-colors cursor-pointer"
     >
       {loading ? (
         <Loader2 className="h-3.5 w-3.5 animate-spin" />
