@@ -116,8 +116,10 @@ html:not(.dark) .text-slate-500 {
 }
 
 /* En modo claro, oscurecer acentos claros para mantener contraste */
+html:not(.dark) .text-sky-200,
 html:not(.dark) .text-sky-300,
 html:not(.dark) .text-sky-400,
+html:not(.dark) .text-cyan-200,
 html:not(.dark) .text-cyan-300,
 html:not(.dark) .text-cyan-400,
 html:not(.dark) .text-brand-cyan,
@@ -125,40 +127,98 @@ html:not(.dark) .text-neon-blue {
   color: #0369a1;
 }
 
+html:not(.dark) .text-emerald-200,
 html:not(.dark) .text-emerald-300,
-html:not(.dark) .text-emerald-400 {
+html:not(.dark) .text-emerald-400,
+html:not(.dark) .text-green-300,
+html:not(.dark) .text-green-400 {
   color: #047857;
 }
 
+html:not(.dark) .text-amber-200,
 html:not(.dark) .text-amber-300,
-html:not(.dark) .text-amber-400 {
+html:not(.dark) .text-amber-400,
+html:not(.dark) .text-yellow-300,
+html:not(.dark) .text-yellow-400 {
   color: #b45309;
 }
 
+html:not(.dark) .text-rose-200,
 html:not(.dark) .text-rose-300,
-html:not(.dark) .text-rose-400 {
+html:not(.dark) .text-rose-400,
+html:not(.dark) .text-red-300,
+html:not(.dark) .text-red-400 {
   color: #be123c;
 }
 
 html:not(.dark) .text-violet-300,
 html:not(.dark) .text-violet-400,
 html:not(.dark) .text-indigo-300,
-html:not(.dark) .text-indigo-400 {
+html:not(.dark) .text-indigo-400,
+html:not(.dark) .text-purple-300,
+html:not(.dark) .text-purple-400 {
   color: #4338ca;
 }
 
-/* En modo claro, evitar que secciones/bordes sutiles se mezclen con el fondo blanco */
+html:not(.dark) .text-blue-300,
+html:not(.dark) .text-blue-400 {
+  color: #1d4ed8;
+}
+
+/* En modo claro, evitar que secciones/bordes sutiles o recuadros oscuros se vean negros */
 html:not(.dark) .border-white\/5,
 html:not(.dark) .border-white\/10,
 html:not(.dark) .border-white\/15,
 html:not(.dark) .border-white\/20 {
-  border-color: rgba(15, 23, 42, 0.12);
+  border-color: rgba(15, 23, 42, 0.14);
 }
 
 html:not(.dark) .bg-white\/5,
 html:not(.dark) .bg-white\/\[0\.02\],
 html:not(.dark) .bg-white\/\[0\.03\] {
   background-color: rgba(255, 255, 255, 0.55);
+}
+
+html:not(.dark) .bg-slate-950,
+html:not(.dark) .bg-slate-900,
+html:not(.dark) .bg-bg-forge,
+html:not(.dark) .bg-surface {
+  background-color: rgba(255, 255, 255, 0.72);
+}
+
+html:not(.dark) .bg-slate-950\/50,
+html:not(.dark) .bg-slate-950\/60,
+html:not(.dark) .bg-slate-950\/80,
+html:not(.dark) .bg-slate-900\/50,
+html:not(.dark) .bg-slate-900\/60,
+html:not(.dark) .bg-slate-900\/80,
+html:not(.dark) .bg-slate-900\/90,
+html:not(.dark) .bg-slate-800,
+html:not(.dark) .bg-slate-800\/50,
+html:not(.dark) .bg-slate-800\/80,
+html:not(.dark) .bg-black\/20,
+html:not(.dark) .bg-black\/30,
+html:not(.dark) .bg-black\/40 {
+  background-color: rgba(255, 255, 255, 0.65);
+}
+
+/* En modo claro, barra de filtros, selects e inputs claros con texto oscuro */
+html:not(.dark) select,
+html:not(.dark) input:not([type="checkbox"]):not([type="radio"]),
+html:not(.dark) textarea {
+  background-color: rgba(255, 255, 255, 0.85);
+  color: #0f172a;
+  border-color: rgba(15, 23, 42, 0.16);
+}
+
+html:not(.dark) select option {
+  background-color: #ffffff;
+  color: #0f172a;
+}
+
+html:not(.dark) input::placeholder,
+html:not(.dark) textarea::placeholder {
+  color: #475569;
 }
 
 /* Floating orb animations — only when motion is OK */

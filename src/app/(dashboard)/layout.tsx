@@ -19,7 +19,7 @@ export default async function DashboardLayout({
           priority
           quality={75}
           sizes="100vw"
-          className="object-cover object-center select-none dark:hidden"
+          className="object-cover object-center select-none opacity-75 dark:hidden"
         />
         <Image
           src="/Fondo_Nexo.png"
@@ -30,7 +30,7 @@ export default async function DashboardLayout({
           sizes="100vw"
           className="hidden object-cover object-center select-none dark:block"
         />
-        <div className="absolute inset-0 bg-white/20 dark:bg-slate-950/75" />
+        <div className="absolute inset-0 bg-white/35 dark:bg-slate-950/75" />
       </div>
       <div className="relative z-10 flex min-h-screen w-full">
         <SidebarNav profile={profile} />

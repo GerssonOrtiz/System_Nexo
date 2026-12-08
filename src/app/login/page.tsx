@@ -32,7 +32,7 @@ export default function LoginPage() {
         priority
         quality={75}
         sizes="100vw"
-        className="object-cover object-center pointer-events-none select-none dark:hidden"
+        className="object-cover object-center pointer-events-none select-none opacity-80 dark:hidden"
       />
       <Image
         src="/Fondo_Nexo.png"
@@ -43,7 +43,7 @@ export default function LoginPage() {
         sizes="100vw"
         className="hidden object-cover object-center pointer-events-none select-none dark:block"
       />
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-white/20 dark:bg-slate-950/60 backdrop-blur-[2px]" />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-white/30 dark:bg-slate-950/60 backdrop-blur-[2px]" />
       {/* Floating plasma orbs */}
       <div
         aria-hidden="true"
