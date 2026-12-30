@@ -15,6 +15,16 @@ const kbArticleBaseFields = {
     .array(z.string().trim().min(1).max(50))
     .max(20, 'No se permiten más de 20 etiquetas')
     .default([]),
+  resourceUrl: z
+    .string()
+    .trim()
+    .max(1000, 'La URL no puede exceder 1000 caracteres')
+    .refine(
+      (val) => val === '' || /^https?:\/\/.+/i.test(val),
+      'La URL debe iniciar con http:// o https://'
+    )
+    .optional()
+    .default(''),
 };
 
 export const createKbArticleSchema = z.object({

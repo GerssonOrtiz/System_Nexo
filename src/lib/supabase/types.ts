@@ -257,6 +257,7 @@ export type Database = {
           title: string;
           body_md: string;
           tags: string[];
+          resource_url: string | null;
           is_published: boolean;
           view_count: number;
           author_id: string;
@@ -269,6 +270,7 @@ export type Database = {
           title: string;
           body_md: string;
           tags?: string[];
+          resource_url?: string | null;
           is_published?: boolean;
           view_count?: number;
           author_id: string;
@@ -281,6 +283,7 @@ export type Database = {
           title?: string;
           body_md?: string;
           tags?: string[];
+          resource_url?: string | null;
           is_published?: boolean;
           view_count?: number;
           author_id?: string;

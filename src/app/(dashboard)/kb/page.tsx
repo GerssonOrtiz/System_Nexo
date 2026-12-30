@@ -1,9 +1,8 @@
 import { requireAuth } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
-import Link from 'next/link';
-import { BookOpen, Eye, Clock } from 'lucide-react';
-import { formatDate } from '@/lib/utils';
+import { BookOpen } from 'lucide-react';
 import { NewKbArticleModal } from './new-article-modal';
+import { KbArticlesGrid } from './kb-articles-grid';
 
 export default async function KbPage() {
   const profile = await requireAuth();
@@ -12,7 +11,7 @@ export default async function KbPage() {
   // Columnas explícitas, RLS filtra si no es admin
   const { data: articles } = await supabase
     .from('kb_articles')
-    .select('id, slug, title, tags, is_published, view_count, created_at')
+    .select('id, slug, title, body_md, tags, resource_url, is_published, view_count, created_at')
     .order('created_at', { ascending: false });
 
   return (
@@ -31,63 +30,7 @@ export default async function KbPage() {
         {profile.role === 'ADMIN_TI' && <NewKbArticleModal />}
       </div>
 
-      {/* Articles Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-        {articles && articles.length === 0 && (
-          <div className="col-span-full glass-card rounded-2xl p-12 text-center">
-            <BookOpen className="h-8 w-8 text-slate-500 mx-auto mb-3" />
-            <h3 className="text-base font-semibold text-slate-200">No hay artículos publicados</h3>
-            <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
-              Los artículos de solución técnica creados por el equipo aparecerán aquí.
-            </p>
-          </div>
-        )}
-
-        {articles &&
-          articles.map((art) => (
-            <Link
-              key={art.id}
-              href={`/kb/${art.slug}`}
-              className="group glass-card rounded-2xl hover:border-neon-blue/30 p-6 flex flex-col justify-between transition-all shadow-md"
-            >
-              <div className="space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex flex-wrap gap-1">
-                    {art.tags.slice(0, 3).map((tag) => (
-                      <span
-                        key={tag}
-                        className="text-[10px] font-semibold text-neon-blue bg-neon-blue/10 px-2 py-0.5 rounded-md border border-neon-blue/20"
-                      >
-                        #{tag}
-                      </span>
-                    ))}
-                  </div>
-
-                  {!art.is_published && (
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                      Borrador
-                    </span>
-                  )}
-                </div>
-
-                <h3 className="text-base font-bold text-white group-hover:text-neon-blue transition-colors line-clamp-2">
-                  {art.title}
-                </h3>
-              </div>
-
-              <div className="mt-6 pt-4 border-t border-white/5 flex items-center justify-between text-xs text-slate-500">
-                <div className="flex items-center gap-1.5">
-                  <Eye className="h-3.5 w-3.5" />
-                  <span>{art.view_count} vistas</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <Clock className="h-3.5 w-3.5" />
-                  <span>{formatDate(art.created_at)}</span>
-                </div>
-              </div>
-            </Link>
-          ))}
-      </div>
+      <KbArticlesGrid articles={articles ?? []} />
     </div>
   );
 }

@@ -15,6 +15,7 @@ export function NewKbArticleModal() {
   const [slugManuallyEdited, setSlugManuallyEdited] = useState(false);
   const [bodyMd, setBodyMd] = useState('');
   const [tagInput, setTagInput] = useState('');
+  const [resourceUrl, setResourceUrl] = useState('');
   const [isPublished, setIsPublished] = useState(true);
 
   useEffect(() => {
@@ -34,6 +35,7 @@ export function NewKbArticleModal() {
     setSlugManuallyEdited(false);
     setBodyMd('');
     setTagInput('');
+    setResourceUrl('');
     setIsPublished(true);
   }
 
@@ -74,6 +76,7 @@ export function NewKbArticleModal() {
       slug,
       bodyMd,
       tags,
+      resourceUrl,
       isPublished,
     });
 
@@ -184,6 +187,19 @@ export function NewKbArticleModal() {
                     className="w-full px-4 py-2.5 bg-slate-950/70 border border-slate-700/80 rounded-xl text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-neon-blue/60"
                   />
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                  URL de referencia <span className="text-slate-500 normal-case font-normal">(opcional)</span>
+                </label>
+                <input
+                  type="url"
+                  placeholder="https://ejemplo.com/manual-o-recurso"
+                  value={resourceUrl}
+                  onChange={(e) => setResourceUrl(e.target.value)}
+                  className="w-full px-4 py-2.5 bg-slate-950/70 border border-slate-700/80 rounded-xl text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-neon-blue/60"
+                />
               </div>
 
               <div>

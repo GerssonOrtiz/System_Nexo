@@ -29,6 +29,7 @@ export async function createKbArticle(
     slug: parsed.data.slug,
     body_md: parsed.data.bodyMd,
     tags: parsed.data.tags,
+    resource_url: parsed.data.resourceUrl || null,
     is_published: parsed.data.isPublished,
     author_id: me.id,
   });
@@ -66,6 +67,7 @@ export async function updateKbArticle(
       title: parsed.data.title,
       body_md: parsed.data.bodyMd,
       tags: parsed.data.tags,
+      resource_url: parsed.data.resourceUrl || null,
       is_published: parsed.data.isPublished,
       updated_at: new Date().toISOString(),
     })
