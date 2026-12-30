@@ -55,7 +55,7 @@ export function NewKbArticleForm() {
     setLoading(false);
 
     if (res.success) {
-      toast.success('Artículo publicado en la Base de Conocimiento');
+      toast.success('Artículo publicado en Documentación');
       router.push(`/kb/${res.data.slug}`);
     } else {
       toast.error(res.error);
@@ -69,7 +69,7 @@ export function NewKbArticleForm() {
         className="inline-flex items-center gap-2 text-xs font-medium text-slate-400 hover:text-slate-200 transition-colors"
       >
         <ArrowLeft className="h-4 w-4" />
-        <span>Volver a Base de Conocimiento</span>
+        <span>Volver a Documentación</span>
       </Link>
 
       <div className="rounded-2xl border border-slate-800 bg-slate-900/50 backdrop-blur-md p-6 sm:p-8 shadow-xl">

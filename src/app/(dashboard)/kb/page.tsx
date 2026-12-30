@@ -20,7 +20,7 @@ export default async function KbPage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-white flex items-center gap-2.5">
             <BookOpen className="h-6 w-6 text-neon-blue" />
-            Base de Conocimiento
+            Documentación
           </h1>
           <p className="text-sm text-slate-400 mt-1">
             Manuales, procedimientos técnicos y guías de solución de incidencias
@@ -30,7 +30,10 @@ export default async function KbPage() {
         {profile.role === 'ADMIN_TI' && <NewKbArticleModal />}
       </div>
 
-      <KbArticlesGrid articles={articles ?? []} />
+      <KbArticlesGrid
+        articles={articles ?? []}
+        isAdmin={profile.role === 'ADMIN_TI'}
+      />
     </div>
   );
 }

@@ -85,8 +85,8 @@ export function NewKbArticleModal() {
     if (res.success) {
       toast.success(
         isPublished
-          ? 'Artículo publicado en la Base de Conocimiento'
-          : 'Borrador guardado en la Base de Conocimiento'
+          ? 'Artículo publicado en Documentación'
+          : 'Borrador guardado en Documentación'
       );
       resetForm();
       setOpen(false);
@@ -116,10 +116,10 @@ export function NewKbArticleModal() {
           aria-labelledby="new-kb-article-title"
         >
           <div
-            className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-700/80 bg-slate-900/95 backdrop-blur-xl p-6 sm:p-8 shadow-2xl shadow-black/60"
+            className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-700/80 bg-slate-900/95 backdrop-blur-xl p-5 sm:p-6 shadow-2xl shadow-black/60"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-start justify-between gap-4 pb-5 mb-5 border-b border-slate-800">
+            <div className="flex items-start justify-between gap-3 pb-4 mb-4 border-b border-slate-800">
               <div className="flex items-center gap-3">
                 <div className="h-10 w-10 rounded-xl bg-neon-blue/15 border border-neon-blue/30 flex items-center justify-center text-neon-blue">
                   <BookOpen className="h-5 w-5" />

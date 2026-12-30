@@ -58,7 +58,7 @@ export function SidebarNav({ profile }: SidebarNavProps) {
     },
     {
       href: '/kb',
-      label: 'Base de Conocimiento',
+      label: 'Documentación',
       icon: BookOpen,
       show: true,
     },

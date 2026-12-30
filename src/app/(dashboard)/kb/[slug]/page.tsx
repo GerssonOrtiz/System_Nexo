@@ -42,7 +42,7 @@ export default async function KbArticleDetailPage({ params }: PageProps) {
         className="inline-flex items-center gap-2 text-xs font-medium text-slate-400 hover:text-slate-200 transition-colors"
       >
         <ArrowLeft className="h-4 w-4" />
-        <span>Volver a Base de Conocimiento</span>
+        <span>Volver a Documentación</span>
       </Link>
 
       <article className="rounded-2xl border border-slate-800 bg-slate-900/50 backdrop-blur-md p-6 sm:p-10 space-y-6 shadow-xl">

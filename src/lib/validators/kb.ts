@@ -44,5 +44,10 @@ export const updateKbArticleSchema = z.object({
   isPublished: z.boolean(),
 });
 
+export const deleteKbArticleSchema = z.object({
+  articleId: z.string().uuid('ID de artículo inválido'),
+});
+
 export type CreateKbArticleInput = z.infer<typeof createKbArticleSchema>;
 export type UpdateKbArticleInput = z.infer<typeof updateKbArticleSchema>;
+export type DeleteKbArticleInput = z.infer<typeof deleteKbArticleSchema>;

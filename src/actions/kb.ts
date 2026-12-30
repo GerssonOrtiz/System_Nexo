@@ -3,8 +3,13 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+import { supabaseAdmin } from '@/lib/supabase/admin';
 import { getCurrentProfile } from '@/lib/auth';
-import { createKbArticleSchema, updateKbArticleSchema } from '@/lib/validators/kb';
+import {
+  createKbArticleSchema,
+  updateKbArticleSchema,
+  deleteKbArticleSchema,
+} from '@/lib/validators/kb';
 import type { ActionResult } from '@/lib/types';
 
 export async function createKbArticle(
@@ -83,6 +88,32 @@ export async function updateKbArticle(
   if (data?.slug) {
     revalidatePath(`/kb/${data.slug}`);
   }
+  return { success: true, data: null };
+}
+
+export async function deleteKbArticle(
+  input: unknown
+): Promise<ActionResult<null>> {
+  const me = await getCurrentProfile();
+  if (me?.role !== 'ADMIN_TI') {
+    return { success: false, error: 'No autorizado' };
+  }
+
+  const parsed = deleteKbArticleSchema.safeParse(input);
+  if (!parsed.success) {
+    return { success: false, error: 'ID de artículo inválido' };
+  }
+
+  const { error } = await supabaseAdmin
+    .from('kb_articles')
+    .delete()
+    .eq('id', parsed.data.articleId);
+
+  if (error) {
+    return { success: false, error: 'Error al eliminar el artículo' };
+  }
+
+  revalidatePath('/kb');
   return { success: true, data: null };
 }
 
