@@ -1,6 +1,6 @@
 # 03 — Módulos y Rutas de la Aplicación
 
-El sistema cuenta con 13 rutas estructuradas bajo el Next.js App Router, todas tipadas y renderizadas de forma dinámica/estática según corresponda. Incluye `loading.tsx` en `(dashboard)` para transiciones instantáneas y optimización de fondo (`Fondo_Nexo.png`) y logo (`nexo_logo.png`) con `next/image`.
+El sistema cuenta con 15 rutas estructuradas bajo el Next.js App Router, todas tipadas y renderizadas de forma dinámica/estática según corresponda. Incluye `loading.tsx` en `(dashboard)` y en `/proyectos/[id]` para transiciones instantáneas y optimización de fondo (`Fondo_Nexo.png`) y logo (`nexo_logo.png`) con `next/image`.
 
 ---
 
@@ -16,6 +16,8 @@ El sistema cuenta con 13 rutas estructuradas bajo el Next.js App Router, todas t
     ├── /taller                    # Pipeline de laboratorio (tarjetas activas)
     ├── /taller/nueva              # Ingreso de tarjeta (genera serial TRJ)
     ├── /taller/[id]               # Ficha de tarjeta: Stepper, BOM y Bitácora
+    ├── /proyectos                 # Tablero de proyectos (solo ADMIN_TI)
+    ├── /proyectos/[id]            # Espacio de trabajo: ideas, progreso, apuntes, bitácora y observaciones
     ├── /kb                        # Base de Conocimiento (artículos públicos/borradores)
     ├── /kb/nuevo                  # Editor de artículos en Markdown (solo ADMIN_TI)
     ├── /kb/[slug]                 # Visor de artículo con conteo de lecturas
@@ -38,6 +40,14 @@ El sistema cuenta con 13 rutas estructuradas bajo el Next.js App Router, todas t
   - **Pipeline Stepper:** Muestra el progreso secuencial de 4 etapas (Diagnóstico, Reparación, Pruebas y Entrega) con marcas de tiempo `completed_at` y diálogo para adjuntar notas técnicas al avanzar.
   - **BOM (Lista de Materiales):** Alta de componentes por designador (`R12`, `C45`, `U3`), número de parte y encapsulado. Control de estado (`REQUERIDO`, `SOLICITADO`, `EN_STOCK`, `INSTALADO`).
   - **Bitácora Técnica:** Registro de notas de trabajo, alertas y mediciones de osciloscopio o multímetro (`TP3`, `3.3V`).
+
+### Proyectos (`/proyectos`)
+- **Acceso:** Exclusivo `ADMIN_TI` (RLS en base de datos + `requireRole(['ADMIN_TI'])` en Server Components y Server Actions).
+- **Tablero (`/proyectos`):** Tarjetas con estado (`ACTIVO`, `EN_PAUSA`, `COMPLETADO`, `ARCHIVADO`), barra de progreso (0–100%), tags, color identificador, contador de entradas, filtros por estado, buscador y modal para crear proyectos.
+- **Espacio de trabajo (`/proyectos/[id]`):**
+  - Carga paralela (`Promise.all`) y skeleton instantáneo (`loading.tsx`).
+  - Captura rápida por tipo (`IDEA`, `PROGRESO`, `APUNTE`, `BITACORA`, `DECISION`) con opción de fijar arriba (`is_pinned`).
+  - Grid de tarjetas compactas (`line-clamp-3`) que al hacer clic abren un **modal flotante** con el texto completo y una sección de **Observaciones** (`project_entry_notes`).
 
 ### Base de Conocimiento (`/kb`)
 - **Acceso:** Lectura para todos los usuarios autenticados (solo artículos con `is_published = true`). Edición y borradores exclusivos para `ADMIN_TI` (la ruta `/kb/nuevo` valida `requireRole(['ADMIN_TI'])` en el Server Component y delega el formulario a `new-kb-form.tsx`).

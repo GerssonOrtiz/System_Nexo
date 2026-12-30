@@ -22,7 +22,7 @@
 System_Nexo/
 ├── Vault_nexo/                      # Documentación y contexto persistente del sistema (ignorado en git)
 ├── supabase/
-│   ├── migrations/                  # Migraciones SQL versionadas (20261109000001_initial_schema.sql, 20261206000001_security_and_rpc_fixes.sql)
+│   ├── migrations/                  # Migraciones SQL versionadas (initial_schema, security_and_rpc_fixes, projects_module, project_entry_notes)
 │   └── tests/                       # Scripts de verificación RLS
 ├── scripts/
 │   └── create-superadmin.mjs        # Script de aprovisionamiento de superadmin
@@ -32,6 +32,7 @@ System_Nexo/
 │   │   ├── users.ts                 # Auth, login, logout, alta de usuarios, reset password, toggle active
 │   │   ├── tickets.ts               # Crear ticket, actualizar estado, notas internas
 │   │   ├── taller.ts                # createBoard (RPC), advanceBoardStep (RPC), BOM, bitácora
+│   │   ├── projects.ts              # CRUD proyectos, entradas y observaciones
 │   │   └── kb.ts                    # Artículos de conocimiento y view_count
 │   ├── lib/
 │   │   ├── types.ts                 # ActionResult<T>
@@ -42,7 +43,7 @@ System_Nexo/
 │   │   │   ├── server.ts            # Cliente SSR para Server Components y Actions
 │   │   │   ├── client.ts            # Cliente Browser
 │   │   │   └── admin.ts             # Cliente service_role exclusivo (server-only)
-│   │   └── validators/              # Esquemas Zod por módulo (users, tickets, taller, kb)
+│   │   └── validators/              # Esquemas Zod por módulo (users, tickets, taller, kb, projects)
 │   ├── components/                  # Componentes compartidos (SidebarNav, etc.)
 │   └── app/
 │       ├── layout.tsx               # RootLayout con Sonner Toaster
@@ -52,6 +53,7 @@ System_Nexo/
 │           ├── layout.tsx           # Verificación de perfil activo y render de navegación
 │           ├── tickets/             # Listado, nuevo ticket y detalle con comentarios
 │           ├── taller/              # Listado de tarjetas, nuevo ingreso (page.tsx con requireRole(['ADMIN_TI']) + new-board-form.tsx) y ficha con stepper, BOM y bitácora
+│           ├── proyectos/           # Módulo Proyectos (exclusivo ADMIN_TI): tablero de proyectos y espacio de trabajo [id] con tarjetas compactas, modal flotante y observaciones
 │           ├── kb/                  # Base de conocimiento, nuevo artículo (page.tsx con requireRole(['ADMIN_TI']) + new-kb-form.tsx) y visor Markdown
 │           └── admin/               # Módulos exclusivos ADMIN_TI (usuarios y auditoría)
 ├── .env.local                       # Variables locales (ignorado en git)

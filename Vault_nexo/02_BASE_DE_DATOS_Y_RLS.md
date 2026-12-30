@@ -1,6 +1,6 @@
 # 02 — Base de Datos y Seguridad RLS
 
-El modelo de datos se diseñó para PostgreSQL 15+ en Supabase. Cuenta con **10 tablas**, 7 tipos ENUM, triggers de auditoría inmutables y funciones atómicas transaccionales (`SECURITY DEFINER` con `search_path = public, pg_temp`).
+El modelo de datos se diseñó para PostgreSQL 15+ en Supabase. Cuenta con **13 tablas**, 9 tipos ENUM, triggers de auditoría inmutables y funciones atómicas transaccionales (`SECURITY DEFINER` con `search_path = public, pg_temp`).
 
 ---
 
@@ -14,6 +14,8 @@ El modelo de datos se diseñó para PostgreSQL 15+ en Supabase. Cuenta con **10 
 - `repair_step`: `'DIAGNOSTICO' | 'REPARACION' | 'PRUEBAS' | 'ENTREGA'`
 - `component_status`: `'REQUERIDO' | 'EN_STOCK' | 'SOLICITADO' | 'INSTALADO'`
 - `log_kind`: `'NOTA_TECNICA' | 'MEDICION' | 'CAMBIO_ESTADO' | 'ALERTA'`
+- `project_status`: `'ACTIVO' | 'EN_PAUSA' | 'COMPLETADO' | 'ARCHIVADO'`
+- `project_entry_kind`: `'IDEA' | 'PROGRESO' | 'APUNTE' | 'BITACORA' | 'DECISION'`
 
 ### Tablas del Sistema
 | Tabla | Clave Primaria | Propósito | RLS |
@@ -28,6 +30,9 @@ El modelo de datos se diseñó para PostgreSQL 15+ en Supabase. Cuenta con **10 
 | `public.ticket_comments` | `id` (UUID) | Mensajes y notas internas sobre cada ticket | ✅ |
 | `public.kb_articles` | `id` (UUID) | Artículos de conocimiento técnico en Markdown | ✅ |
 | `public.audit_logs` | `id` (bigint identity) | Registro inmutable append-only de mutaciones del sistema | ✅ |
+| `public.projects` | `id` (UUID) | Proyectos internos (estado, progreso 0–100%, color, tags, borrado lógico) | ✅ |
+| `public.project_entries` | `id` (UUID) | Entradas agrupadas por proyecto (ideas, progreso, apuntes, bitácora, decisiones, fijadas) | ✅ |
+| `public.project_entry_notes` | `id` (UUID) | Observaciones rápidas asociadas a cada entrada de proyecto | ✅ |
 
 ---
 
@@ -77,3 +82,5 @@ El modelo de datos se diseñó para PostgreSQL 15+ en Supabase. Cuenta con **10 
 - **Endurecimiento adicional (`20261206000001_security_and_rpc_fixes.sql`):**
   - `kb_select` exige `is_published = true and public.current_role_nexo() is not null` (bloquea lectura a `anon` y usuarios desactivados).
   - `tickets_select` y `boards_admin` (`USING`) filtran `deleted_at is null` para no exponer registros con borrado lógico.
+- **Proyectos Exclusivo (`20261229000001_projects_module.sql` y `20261229000002_project_entry_notes.sql`):**
+  - `projects`, `project_entries` y `project_entry_notes` restringidas 100% a `ADMIN_TI`, filtrando `deleted_at is null` en `USING` y permitiendo borrado lógico en `WITH CHECK`.

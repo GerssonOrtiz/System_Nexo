@@ -1,8 +1,9 @@
 import { requireAuth } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
 import Link from 'next/link';
-import { BookOpen, Plus, Eye, Clock } from 'lucide-react';
+import { BookOpen, Eye, Clock } from 'lucide-react';
 import { formatDate } from '@/lib/utils';
+import { NewKbArticleModal } from './new-article-modal';
 
 export default async function KbPage() {
   const profile = await requireAuth();
@@ -27,15 +28,7 @@ export default async function KbPage() {
           </p>
         </div>
 
-        {profile.role === 'ADMIN_TI' && (
-          <Link
-            href="/kb/nuevo"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-neon-blue/10 hover:bg-neon-blue/20 border border-neon-blue/30 text-neon-blue font-medium text-sm transition-all shadow-lg shadow-neon-blue/5 self-start"
-          >
-            <Plus className="h-4 w-4" />
-            <span>Nuevo Artículo</span>
-          </Link>
-        )}
+        {profile.role === 'ADMIN_TI' && <NewKbArticleModal />}
       </div>
 
       {/* Articles Grid */}

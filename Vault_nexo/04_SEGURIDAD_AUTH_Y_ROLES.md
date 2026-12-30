@@ -25,6 +25,7 @@ Supabase Auth opera nativamente mediante correos electrónicos. Para brindar una
 | Crear y consultar tickets propios | ✅ | ✅ | ✅ |
 | Ver todos los tickets y notas internas | ❌ | ✅ | ✅ |
 | Acceder al Taller (tarjetas, pipeline, BOM, bitácora) | ❌ | ✅ | ✅ |
+| Acceder a Proyectos (ideas, progreso, apuntes, bitácora, observaciones) | ❌ | ✅ | ✅ |
 | Publicar y editar artículos en la Base de Conocimiento | ❌ | ✅ | ✅ |
 | Consultar registros de Auditoría | ❌ | ✅ | ✅ |
 | Crear nuevos usuarios (`SOLICITANTE` o `ADMIN_TI`) | ❌ | ✅ | ✅ |
@@ -47,7 +48,7 @@ create unique index profiles_single_superadmin on public.profiles (is_superadmin
 
 ## 4. Trazabilidad y Auditoría Append-Only
 
-Toda mutación que ocurre sobre las tablas principales (`tickets`, `boards`, `kb_articles`, `profiles`) dispara el trigger `audit_row()`:
+Toda mutación que ocurre sobre las tablas principales (`tickets`, `boards`, `kb_articles`, `profiles`, `projects`, `project_entries`, `project_entry_notes`) dispara el trigger `audit_row()`:
 - Registra el `actor_id` (`auth.uid()`), la acción (`INSERT`, `UPDATE`, `DELETE`), la entidad, el `entity_id` y el diff en formato JSON:
   ```json
   {
