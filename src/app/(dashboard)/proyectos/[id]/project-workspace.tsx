@@ -18,6 +18,9 @@ import {
   CheckCircle2,
   Settings2,
   X,
+  MessageSquare,
+  Send,
+  Maximize2,
 } from 'lucide-react';
 import {
   createProjectEntry,
@@ -25,18 +28,22 @@ import {
   deleteProjectEntry,
   updateProject,
   deleteProject,
+  createEntryNote,
+  deleteEntryNote,
 } from '@/actions/projects';
 import { formatDate } from '@/lib/utils';
 import type {
   Project,
   ProjectEntry,
   ProjectEntryKind,
+  ProjectEntryNote,
   ProjectStatus,
 } from '@/lib/supabase/types';
 
 interface ProjectWorkspaceProps {
   project: Project;
   initialEntries: ProjectEntry[];
+  initialNotes: ProjectEntryNote[];
 }
 
 const KIND_META: Record<
@@ -92,10 +99,28 @@ const STATUS_META: Record<ProjectStatus, { label: string; className: string }> =
 export function ProjectWorkspace({
   project,
   initialEntries,
+  initialNotes,
 }: ProjectWorkspaceProps) {
   const router = useRouter();
   const [kindFilter, setKindFilter] = useState<'TODAS' | ProjectEntryKind>('TODAS');
   const [search, setSearch] = useState('');
+  const [activeEntryId, setActiveEntryId] = useState<string | null>(null);
+  const [noteText, setNoteText] = useState('');
+  const [savingNote, setSavingNote] = useState(false);
+
+  const notesByEntry = useMemo(() => {
+    const map: Record<string, ProjectEntryNote[]> = {};
+    for (const n of initialNotes) {
+      if (!map[n.entry_id]) map[n.entry_id] = [];
+      map[n.entry_id]!.push(n);
+    }
+    return map;
+  }, [initialNotes]);
+
+  const activeEntry = useMemo(
+    () => initialEntries.find((e) => e.id === activeEntryId) ?? null,
+    [initialEntries, activeEntryId]
+  );
 
   // Quick-add state
   const [kind, setKind] = useState<ProjectEntryKind>('APUNTE');
@@ -175,7 +200,40 @@ export function ProjectWorkspace({
       toast.error(res.error);
       return;
     }
+    if (activeEntryId === entryId) setActiveEntryId(null);
     toast.success('Entrada eliminada');
+    router.refresh();
+  }
+
+  async function handleAddNote(e: React.FormEvent) {
+    e.preventDefault();
+    if (!activeEntryId || !noteText.trim()) return;
+    setSavingNote(true);
+    const res = await createEntryNote({
+      entryId: activeEntryId,
+      projectId: project.id,
+      content: noteText,
+    });
+    setSavingNote(false);
+    if (!res.success) {
+      toast.error(res.error);
+      return;
+    }
+    setNoteText('');
+    toast.success('Observación agregada');
+    router.refresh();
+  }
+
+  async function handleDeleteNote(noteId: string) {
+    const res = await deleteEntryNote({
+      noteId,
+      projectId: project.id,
+    });
+    if (!res.success) {
+      toast.error(res.error);
+      return;
+    }
+    toast.success('Observación eliminada');
     router.refresh();
   }
 
@@ -220,62 +278,78 @@ export function ProjectWorkspace({
   function renderEntryCard(entry: ProjectEntry) {
     const meta = KIND_META[entry.kind];
     const Icon = meta.icon;
+    const notesCount = notesByEntry[entry.id]?.length ?? 0;
+
     return (
       <div
         key={entry.id}
-        className={`glass-card rounded-2xl p-5 space-y-3 border ${
+        onClick={() => setActiveEntryId(entry.id)}
+        className={`group cursor-pointer glass-card rounded-xl p-3.5 flex flex-col justify-between gap-2.5 border transition-all hover:border-neon-blue/40 ${
           entry.is_pinned ? 'border-amber-500/30 bg-amber-500/[0.03]' : 'border-white/5'
         }`}
       >
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span
-              className={`inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${meta.className}`}
-            >
-              <Icon className="h-3 w-3" />
-              {meta.label}
-            </span>
-            {entry.is_pinned && (
-              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-400">
-                <Pin className="h-3 w-3" /> Fijada
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span
+                className={`inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full border shrink-0 ${meta.className}`}
+              >
+                <Icon className="h-2.5 w-2.5" />
+                {meta.label}
               </span>
-            )}
-            <span className="text-[11px] text-slate-500 flex items-center gap-1">
-              <Clock className="h-3 w-3" />
-              {formatDate(entry.created_at)}
-            </span>
+              {entry.is_pinned && (
+                <Pin className="h-3 w-3 text-amber-400 shrink-0" />
+              )}
+            </div>
+
+            <div className="flex items-center gap-0.5 shrink-0" onClick={(e) => e.stopPropagation()}>
+              <button
+                type="button"
+                onClick={() => handleTogglePin(entry)}
+                title={entry.is_pinned ? 'Desfijar' : 'Fijar nota'}
+                className={`p-1 rounded-md transition-colors ${
+                  entry.is_pinned
+                    ? 'text-amber-400 hover:bg-amber-500/10'
+                    : 'text-slate-500 hover:text-white hover:bg-white/5'
+                }`}
+              >
+                <Pin className="h-3 w-3" />
+              </button>
+              <button
+                type="button"
+                onClick={() => handleDeleteEntry(entry.id)}
+                title="Eliminar entrada"
+                className="p-1 rounded-md text-slate-500 hover:text-red-400 hover:bg-red-500/10 transition-colors"
+              >
+                <Trash2 className="h-3 w-3" />
+              </button>
+            </div>
           </div>
 
-          <div className="flex items-center gap-1 shrink-0">
-            <button
-              type="button"
-              onClick={() => handleTogglePin(entry)}
-              title={entry.is_pinned ? 'Desfijar' : 'Fijar nota'}
-              className={`p-1.5 rounded-lg transition-colors ${
-                entry.is_pinned
-                  ? 'text-amber-400 hover:bg-amber-500/10'
-                  : 'text-slate-500 hover:text-white hover:bg-white/5'
-              }`}
-            >
-              <Pin className="h-3.5 w-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => handleDeleteEntry(entry.id)}
-              title="Eliminar entrada"
-              className="p-1.5 rounded-lg text-slate-500 hover:text-red-400 hover:bg-red-500/10 transition-colors"
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-            </button>
-          </div>
+          {entry.title && (
+            <h4 className="text-xs font-bold text-white truncate">{entry.title}</h4>
+          )}
+
+          <p className="text-xs text-slate-300/90 whitespace-pre-wrap line-clamp-3 leading-relaxed">
+            {entry.content}
+          </p>
         </div>
 
-        {entry.title && (
-          <h4 className="text-sm font-bold text-white">{entry.title}</h4>
-        )}
-
-        <div className="text-sm text-slate-300 whitespace-pre-wrap leading-relaxed font-sans">
-          {entry.content}
+        <div className="pt-2 border-t border-white/5 flex items-center justify-between text-[10px] text-slate-500">
+          <div className="flex items-center gap-2.5">
+            <span className="flex items-center gap-1">
+              <Clock className="h-2.5 w-2.5" />
+              {formatDate(entry.created_at)}
+            </span>
+            <span className="flex items-center gap-1 text-slate-400">
+              <MessageSquare className="h-2.5 w-2.5" />
+              {notesCount}
+            </span>
+          </div>
+          <span className="text-neon-blue/80 group-hover:text-neon-blue flex items-center gap-1 font-medium">
+            <Maximize2 className="h-2.5 w-2.5" />
+            Abrir
+          </span>
         </div>
       </div>
     );
@@ -461,17 +535,19 @@ export function ProjectWorkspace({
 
       {/* Pinned section */}
       {pinnedEntries.length > 0 && (
-        <div className="space-y-3">
+        <div className="space-y-2.5">
           <h3 className="text-xs font-semibold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
             <Pin className="h-3.5 w-3.5" />
             Notas fijadas ({pinnedEntries.length})
           </h3>
-          <div className="space-y-3">{pinnedEntries.map(renderEntryCard)}</div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            {pinnedEntries.map(renderEntryCard)}
+          </div>
         </div>
       )}
 
       {/* Timeline section */}
-      <div className="space-y-3">
+      <div className="space-y-2.5">
         <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
           Bitácora y apuntes ({timelineEntries.length})
         </h3>
@@ -480,9 +556,151 @@ export function ProjectWorkspace({
             Aún no hay entradas registradas en este proyecto.
           </div>
         ) : (
-          <div className="space-y-3">{timelineEntries.map(renderEntryCard)}</div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            {timelineEntries.map(renderEntryCard)}
+          </div>
         )}
       </div>
+
+      {/* Floating Entry Detail & Observations Modal */}
+      {activeEntry && (() => {
+        const meta = KIND_META[activeEntry.kind];
+        const Icon = meta.icon;
+        const entryNotes = notesByEntry[activeEntry.id] ?? [];
+        return (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
+            onClick={() => setActiveEntryId(null)}
+          >
+            <div
+              className="glass-card rounded-2xl w-full max-w-2xl max-h-[85vh] flex flex-col border border-white/10 overflow-hidden"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Modal header */}
+              <div className="p-5 border-b border-white/10 flex items-start justify-between gap-3 shrink-0">
+                <div className="space-y-1.5 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span
+                      className={`inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${meta.className}`}
+                    >
+                      <Icon className="h-3 w-3" />
+                      {meta.label}
+                    </span>
+                    <span className="text-[11px] text-slate-500 flex items-center gap-1">
+                      <Clock className="h-3 w-3" />
+                      {formatDate(activeEntry.created_at)}
+                    </span>
+                  </div>
+                  {activeEntry.title && (
+                    <h2 className="text-lg font-bold text-white">{activeEntry.title}</h2>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => handleTogglePin(activeEntry)}
+                    title={activeEntry.is_pinned ? 'Desfijar' : 'Fijar nota'}
+                    className={`p-1.5 rounded-lg transition-colors ${
+                      activeEntry.is_pinned
+                        ? 'text-amber-400 hover:bg-amber-500/10'
+                        : 'text-slate-400 hover:text-white hover:bg-white/5'
+                    }`}
+                  >
+                    <Pin className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteEntry(activeEntry.id)}
+                    title="Eliminar entrada"
+                    className="p-1.5 rounded-lg text-slate-400 hover:text-red-400 hover:bg-red-500/10 transition-colors"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveEntryId(null)}
+                    className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/5"
+                    aria-label="Cerrar detalle"
+                  >
+                    <X className="h-5 w-5" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Modal body */}
+              <div className="p-5 overflow-y-auto space-y-5 flex-1">
+                <div className="text-sm text-slate-200 whitespace-pre-wrap leading-relaxed">
+                  {activeEntry.content}
+                </div>
+
+                {/* Observations */}
+                <div className="pt-4 border-t border-white/10 space-y-3">
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                    <MessageSquare className="h-3.5 w-3.5 text-neon-blue" />
+                    Observaciones ({entryNotes.length})
+                  </h3>
+
+                  {entryNotes.length === 0 ? (
+                    <p className="text-xs text-slate-500">
+                      Aún no hay observaciones en esta entrada.
+                    </p>
+                  ) : (
+                    <div className="space-y-2">
+                      {entryNotes.map((n) => (
+                        <div
+                          key={n.id}
+                          className="rounded-xl bg-bg-elevated/80 border border-white/5 p-3 flex items-start justify-between gap-2"
+                        >
+                          <div className="space-y-1 min-w-0">
+                            <p className="text-xs text-slate-200 whitespace-pre-wrap leading-relaxed">
+                              {n.content}
+                            </p>
+                            <span className="text-[10px] text-slate-500 flex items-center gap-1">
+                              <Clock className="h-2.5 w-2.5" />
+                              {formatDate(n.created_at)}
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteNote(n.id)}
+                            title="Eliminar observación"
+                            className="p-1 rounded-md text-slate-500 hover:text-red-400 hover:bg-red-500/10 shrink-0"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Add observation form */}
+              <form
+                onSubmit={handleAddNote}
+                className="p-4 border-t border-white/10 bg-bg-elevated/40 flex gap-2 shrink-0"
+              >
+                <input
+                  type="text"
+                  value={noteText}
+                  onChange={(e) => setNoteText(e.target.value)}
+                  placeholder="Agregar una observación rápida..."
+                  className="flex-1 px-3 py-2 rounded-xl bg-bg-elevated border border-white/10 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-neon-blue/50"
+                />
+                <button
+                  type="submit"
+                  disabled={savingNote || !noteText.trim()}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-neon-blue/15 hover:bg-neon-blue/25 border border-neon-blue/30 text-neon-blue text-xs font-medium disabled:opacity-50"
+                >
+                  <Send className="h-3.5 w-3.5" />
+                  {savingNote ? '...' : 'Agregar'}
+                </button>
+              </form>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Edit project modal */}
       {editOpen && (

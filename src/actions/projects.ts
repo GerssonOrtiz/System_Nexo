@@ -11,6 +11,8 @@ import {
   updateProjectEntrySchema,
   togglePinEntrySchema,
   deleteProjectEntrySchema,
+  createEntryNoteSchema,
+  deleteEntryNoteSchema,
 } from '@/lib/validators/projects';
 import type { ActionResult } from '@/lib/types';
 
@@ -258,6 +260,68 @@ export async function deleteProjectEntry(
   }
 
   revalidatePath('/proyectos');
+  revalidatePath(`/proyectos/${parsed.data.projectId}`);
+  return { success: true, data: null };
+}
+
+export async function createEntryNote(
+  input: unknown
+): Promise<ActionResult<{ id: string }>> {
+  const me = await getCurrentProfile();
+  if (me?.role !== 'ADMIN_TI') {
+    return { success: false, error: 'No autorizado' };
+  }
+
+  const parsed = createEntryNoteSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      success: false,
+      error: parsed.error.issues[0]?.message ?? 'Datos inválidos',
+    };
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from('project_entry_notes')
+    .insert({
+      entry_id: parsed.data.entryId,
+      author_id: me.id,
+      content: parsed.data.content,
+    })
+    .select('id')
+    .single();
+
+  if (error || !data) {
+    return { success: false, error: 'Error al agregar la observación' };
+  }
+
+  revalidatePath(`/proyectos/${parsed.data.projectId}`);
+  return { success: true, data: { id: data.id } };
+}
+
+export async function deleteEntryNote(
+  input: unknown
+): Promise<ActionResult<null>> {
+  const me = await getCurrentProfile();
+  if (me?.role !== 'ADMIN_TI') {
+    return { success: false, error: 'No autorizado' };
+  }
+
+  const parsed = deleteEntryNoteSchema.safeParse(input);
+  if (!parsed.success) {
+    return { success: false, error: 'Datos inválidos' };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from('project_entry_notes')
+    .update({ deleted_at: new Date().toISOString() })
+    .eq('id', parsed.data.noteId);
+
+  if (error) {
+    return { success: false, error: 'Error al eliminar la observación' };
+  }
+
   revalidatePath(`/proyectos/${parsed.data.projectId}`);
   return { success: true, data: null };
 }

@@ -113,3 +113,18 @@ export const deleteProjectEntrySchema = z.object({
   entryId: z.string().uuid('ID de entrada inválido'),
   projectId: z.string().uuid('ID de proyecto inválido'),
 });
+
+export const createEntryNoteSchema = z.object({
+  entryId: z.string().uuid('ID de entrada inválido'),
+  projectId: z.string().uuid('ID de proyecto inválido'),
+  content: z
+    .string()
+    .trim()
+    .min(1, 'La observación no puede estar vacía')
+    .max(5000, 'La observación no puede exceder 5000 caracteres'),
+});
+
+export const deleteEntryNoteSchema = z.object({
+  noteId: z.string().uuid('ID de observación inválido'),
+  projectId: z.string().uuid('ID de proyecto inválido'),
+});

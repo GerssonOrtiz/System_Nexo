@@ -400,6 +400,33 @@ export type Database = {
         };
         Relationships: [];
       };
+      project_entry_notes: {
+        Row: {
+          id: string;
+          entry_id: string;
+          author_id: string;
+          content: string;
+          created_at: string;
+          deleted_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          entry_id: string;
+          author_id: string;
+          content: string;
+          created_at?: string;
+          deleted_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          entry_id?: string;
+          author_id?: string;
+          content?: string;
+          created_at?: string;
+          deleted_at?: string | null;
+        };
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: {
@@ -446,3 +473,4 @@ export type KbArticle = Database['public']['Tables']['kb_articles']['Row'];
 export type AuditLog = Database['public']['Tables']['audit_logs']['Row'];
 export type Project = Database['public']['Tables']['projects']['Row'];
 export type ProjectEntry = Database['public']['Tables']['project_entries']['Row'];
+export type ProjectEntryNote = Database['public']['Tables']['project_entry_notes']['Row'];
