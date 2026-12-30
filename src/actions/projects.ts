@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
+import { supabaseAdmin } from '@/lib/supabase/admin';
 import { getCurrentProfile } from '@/lib/auth';
 import {
   createProjectSchema,
@@ -107,8 +108,7 @@ export async function deleteProject(
     return { success: false, error: 'ID de proyecto inválido' };
   }
 
-  const supabase = await createClient();
-  const { error } = await supabase
+  const { error } = await supabaseAdmin
     .from('projects')
     .update({ deleted_at: new Date().toISOString() })
     .eq('id', parsed.data.projectId);
@@ -248,8 +248,7 @@ export async function deleteProjectEntry(
     return { success: false, error: 'Datos inválidos' };
   }
 
-  const supabase = await createClient();
-  const { error } = await supabase
+  const { error } = await supabaseAdmin
     .from('project_entries')
     .update({ deleted_at: new Date().toISOString() })
     .eq('id', parsed.data.entryId)
@@ -312,8 +311,7 @@ export async function deleteEntryNote(
     return { success: false, error: 'Datos inválidos' };
   }
 
-  const supabase = await createClient();
-  const { error } = await supabase
+  const { error } = await supabaseAdmin
     .from('project_entry_notes')
     .update({ deleted_at: new Date().toISOString() })
     .eq('id', parsed.data.noteId);
