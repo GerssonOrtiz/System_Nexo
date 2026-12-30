@@ -11,6 +11,7 @@ import {
   Ticket,
   Cpu,
   BookOpen,
+  FolderKanban,
   Users,
   LogOut,
   UserCheck,
@@ -47,6 +48,12 @@ export function SidebarNav({ profile }: SidebarNavProps) {
       href: '/taller',
       label: 'Taller de Tarjetas',
       icon: Cpu,
+      show: isAdmin,
+    },
+    {
+      href: '/proyectos',
+      label: 'Proyectos',
+      icon: FolderKanban,
       show: isAdmin,
     },
     {

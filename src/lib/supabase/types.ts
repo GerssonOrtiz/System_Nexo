@@ -13,6 +13,8 @@ export type BoardStatus = 'EN_LABORATORIO' | 'EN_REPARACION' | 'REPARADA' | 'ENT
 export type RepairStep = 'DIAGNOSTICO' | 'REPARACION' | 'PRUEBAS' | 'ENTREGA';
 export type ComponentStatus = 'REQUERIDO' | 'EN_STOCK' | 'SOLICITADO' | 'INSTALADO';
 export type LogKind = 'NOTA_TECNICA' | 'MEDICION' | 'CAMBIO_ESTADO' | 'ALERTA';
+export type ProjectStatus = 'ACTIVO' | 'EN_PAUSA' | 'COMPLETADO' | 'ARCHIVADO';
+export type ProjectEntryKind = 'IDEA' | 'PROGRESO' | 'APUNTE' | 'BITACORA' | 'DECISION';
 
 export type Database = {
   public: {
@@ -317,6 +319,87 @@ export type Database = {
         };
         Relationships: [];
       };
+      projects: {
+        Row: {
+          id: string;
+          name: string;
+          description: string | null;
+          status: ProjectStatus;
+          progress: number;
+          color: string;
+          tags: string[];
+          owner_id: string;
+          created_at: string;
+          updated_at: string;
+          deleted_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          name: string;
+          description?: string | null;
+          status?: ProjectStatus;
+          progress?: number;
+          color?: string;
+          tags?: string[];
+          owner_id: string;
+          created_at?: string;
+          updated_at?: string;
+          deleted_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          name?: string;
+          description?: string | null;
+          status?: ProjectStatus;
+          progress?: number;
+          color?: string;
+          tags?: string[];
+          owner_id?: string;
+          created_at?: string;
+          updated_at?: string;
+          deleted_at?: string | null;
+        };
+        Relationships: [];
+      };
+      project_entries: {
+        Row: {
+          id: string;
+          project_id: string;
+          author_id: string;
+          kind: ProjectEntryKind;
+          title: string | null;
+          content: string;
+          is_pinned: boolean;
+          created_at: string;
+          updated_at: string;
+          deleted_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          project_id: string;
+          author_id: string;
+          kind?: ProjectEntryKind;
+          title?: string | null;
+          content: string;
+          is_pinned?: boolean;
+          created_at?: string;
+          updated_at?: string;
+          deleted_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          project_id?: string;
+          author_id?: string;
+          kind?: ProjectEntryKind;
+          title?: string | null;
+          content?: string;
+          is_pinned?: boolean;
+          created_at?: string;
+          updated_at?: string;
+          deleted_at?: string | null;
+        };
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: {
@@ -361,3 +444,5 @@ export type BoardComponent = Database['public']['Tables']['board_components']['R
 export type BoardLog = Database['public']['Tables']['board_logs']['Row'];
 export type KbArticle = Database['public']['Tables']['kb_articles']['Row'];
 export type AuditLog = Database['public']['Tables']['audit_logs']['Row'];
+export type Project = Database['public']['Tables']['projects']['Row'];
+export type ProjectEntry = Database['public']['Tables']['project_entries']['Row'];
