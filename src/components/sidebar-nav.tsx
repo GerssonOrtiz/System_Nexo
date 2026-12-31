@@ -17,8 +17,12 @@ import {
   UserCheck,
   Sun,
   Moon,
+  PawPrint,
+  EyeOff,
 } from 'lucide-react';
 import { useTheme } from '@/components/theme-provider';
+import { usePet } from '@/components/pet-provider';
+import { PET_CATALOG } from '@/components/pet-sprites';
 
 interface SidebarNavProps {
   profile: Profile;
@@ -35,7 +39,9 @@ export function SidebarNav({ profile }: SidebarNavProps) {
   const pathname = usePathname();
   const isAdmin = profile.role === 'ADMIN_TI';
   const [expanded, setExpanded] = useState(false);
+  const [petMenuOpen, setPetMenuOpen] = useState(false);
   const { theme, toggleTheme } = useTheme();
+  const { enabled: petEnabled, petId, setEnabled: setPetEnabled, setPetId } = usePet();
 
   const navItems: NavItem[] = [
     {
@@ -153,6 +159,67 @@ export function SidebarNav({ profile }: SidebarNavProps) {
                     {profile.is_superadmin ? 'SA' : profile.role === 'ADMIN_TI' ? 'ADM' : 'SOL'}
                   </span>
                 </div>
+              </div>
+            )}
+          </div>
+
+          <div className="space-y-1">
+            <button
+              type="button"
+              onClick={() => setPetMenuOpen((v) => !v)}
+              title="Mascota"
+              aria-label="Configurar mascota"
+              className={`w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium border transition-all ${
+                petEnabled
+                  ? 'text-emerald-700 bg-emerald-500/10 border-emerald-500/20 dark:text-emerald-300 dark:bg-emerald-500/10 dark:border-emerald-500/25'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 border-transparent dark:text-slate-400 dark:hover:text-slate-100 dark:hover:bg-white/5'
+              } ${expanded ? 'justify-start' : 'justify-center'}`}
+            >
+              <PawPrint className="h-3.5 w-3.5 shrink-0" />
+              {expanded && (
+                <span className="truncate">
+                  {petEnabled
+                    ? PET_CATALOG.find((p) => p.id === petId)?.name ?? 'Mascota'
+                    : 'Mascota'}
+                </span>
+              )}
+            </button>
+
+            {petMenuOpen && expanded && (
+              <div className="rounded-xl border border-slate-200/80 bg-white/90 p-1.5 space-y-1 dark:border-white/10 dark:bg-slate-900/90">
+                <div className="grid grid-cols-2 gap-1">
+                  {PET_CATALOG.map((pet) => {
+                    const active = petEnabled && petId === pet.id;
+                    return (
+                      <button
+                        key={pet.id}
+                        type="button"
+                        onClick={() => setPetId(pet.id)}
+                        className={`flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-medium transition-all ${
+                          active
+                            ? 'bg-sky-500/15 text-sky-700 dark:bg-neon-blue/15 dark:text-neon-blue'
+                            : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/5'
+                        }`}
+                      >
+                        <span>{pet.emoji}</span>
+                        <span className="truncate">{pet.name.split(' ')[0]}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                {petEnabled && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPetEnabled(false);
+                      setPetMenuOpen(false);
+                    }}
+                    className="w-full flex items-center justify-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-medium text-slate-500 hover:text-red-600 hover:bg-red-50 dark:text-slate-400 dark:hover:text-red-300 dark:hover:bg-red-950/30 transition-all"
+                  >
+                    <EyeOff className="h-3 w-3" />
+                    <span>Ocultar mascota</span>
+                  </button>
+                )}
               </div>
             )}
           </div>
