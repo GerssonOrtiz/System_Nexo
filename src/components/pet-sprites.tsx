@@ -1,5 +1,7 @@
 'use client';
 
+import { useMemo } from 'react';
+
 export type PetId = 'cat' | 'dog' | 'fox' | 'duck';
 
 export interface PetMeta {
@@ -24,183 +26,391 @@ interface PetSpriteProps {
   size?: number;
 }
 
-function PixelRect({ x, y, w = 1, h = 1, fill }: { x: number; y: number; w?: number; h?: number; fill: string }) {
-  return <rect x={x} y={y} width={w} height={h} fill={fill} />;
+type Palette = Record<string, string>;
+
+interface SpriteDef {
+  palette: Palette;
+  frame0: string[];
+  frame1: string[];
+  sleep: string[];
 }
 
-export function PetSprite({ id, frame, facingLeft, isSleeping = false, size = 40 }: PetSpriteProps) {
+// 24x20 pixel-art grids facing RIGHT
+const SPRITES: Record<PetId, SpriteDef> = {
+  cat: {
+    palette: {
+      '.': '',
+      O: '#020617', // outline / deep shadow
+      B: '#1e293b', // main dark coat
+      H: '#334155', // subtle slate highlight
+      D: '#0f172a', // darker coat / belly shade
+      P: '#f472b6', // pink inner ear & nose
+      E: '#34d399', // emerald glowing eye
+      W: '#ecfdf5', // eye glint
+      S: '#64748b', // closed eye
+    },
+    frame0: [
+      '........................',
+      '............O..O...O....',
+      '...........OBO.O..OBO...',
+      '..........OBPO.OOOBPO...',
+      '..........OBBBBBBBBBO...',
+      '..OO......OBHBBBBBBBO...',
+      '.OBO......OBBEOOBBEOO...',
+      '.OBO......OBBWBBOBWBO...',
+      '.OBO......OBBBBBPBBBO...',
+      '.OBO..OOOOOBBBBBBBBBO...',
+      '..OBOOBBBHBBBBBBDDDO....',
+      '..OBBBHBBBBBBBBBBBBO....',
+      '...OOBBBBBBBBBBBBBBO....',
+      '....OBBBBBBBBBBBBBBO....',
+      '....ODBBDDDBBBDBBDDO....',
+      '....OBBBO.OBBO.OBBBO....',
+      '....OBBO...OO...OBBO....',
+      '....OOO..........OOO....',
+      '........................',
+      '........................',
+    ],
+    frame1: [
+      '........................',
+      '............O..O...O....',
+      '...........OBO.O..OBO...',
+      '..........OBPO.OOOBPO...',
+      '..........OBBBBBBBBBO...',
+      '...OO.....OBHBBBBBBBO...',
+      '..OBO.....OBBEOOBBEOO...',
+      '..OBO.....OBBWBBOBWBO...',
+      '..OBO.....OBBBBBPBBBO...',
+      '..OBO.OOOOOBBBBBBBBBO...',
+      '..OBOOBBBHBBBBBBDDDO....',
+      '..OBBBHBBBBBBBBBBBBO....',
+      '...OOBBBBBBBBBBBBBBO....',
+      '....OBBBBBBBBBBBBBBO....',
+      '....ODBBDDDBBBDBBDDO....',
+      '.....OBBO.OBBBO.OBBO....',
+      '.....OOO...OOO...OO.....',
+      '........................',
+      '........................',
+      '........................',
+    ],
+    sleep: [
+      '........................',
+      '........................',
+      '........................',
+      '........................',
+      '........................',
+      '........................',
+      '........................',
+      '........................',
+      '............O..O...O....',
+      '...........OBO.O..OBO...',
+      '..........OBPO.OOOBPO...',
+      '.....OOOOOOBBBBBBBBBO...',
+      '...OOBBBHBBBBHBBBBBBO...',
+      '..OBBBBBBBBBBSBBBSBBO...',
+      '.OBBBBBBBBBBBBBBPBBBO...',
+      '.OBBBBBBDDDBBBBBBBBO....',
+      '..OOBBBBDDDDDDBBBBO.....',
+      '...OOOOOOOOOOOOOOO......',
+      '........................',
+      '........................',
+    ],
+  },
+
+  dog: {
+    palette: {
+      '.': '',
+      O: '#451a03', // warm dark outline
+      F: '#f59e0b', // shiba golden fur
+      L: '#fbbf24', // lighter golden highlight
+      D: '#d97706', // deeper amber shade
+      C: '#fef3c7', // cream belly/cheeks/tail tip
+      W: '#ffffff', // eye glint
+      N: '#1e293b', // nose & eyes
+      R: '#ef4444', // red collar
+      G: '#fde047', // collar bell
+    },
+    frame0: [
+      '........................',
+      '...........OO....OO.....',
+      '..........OFOO..OFFO....',
+      '..........OFCOOOOFCO....',
+      '..........OFLFFFFFFO....',
+      '..OOO.....OFFFFFFFFO....',
+      '.OCFFO....OFFNOOFFNO....',
+      '.OFFFO....OFFWOOFFWO....',
+      '.OFOFO...OCFFFFCCCFO....',
+      '..OFOOOOOCCFFFFCNCCO....',
+      '..OFFFFFFCCRRRRRCCCO....',
+      '...OFFFFLFCGRRCCCCCCOO..',
+      '...OFFFFFCCCCCCCCCCCO...',
+      '....OFFFFCCCCCCCCCCO....',
+      '....ODFFFDCCCCDCCCCO....',
+      '....OCFO..OCFO..OCFO....',
+      '....OCCO..OCCO..OCCO....',
+      '....OOO...OOO...OOO.....',
+      '........................',
+      '........................',
+    ],
+    frame1: [
+      '........................',
+      '...........OO....OO.....',
+      '..........OFOO..OFFO....',
+      '..........OFCOOOOFCO....',
+      '..........OFLFFFFFFO....',
+      '.OOO......OFFFFFFFFO....',
+      'OCFFO.....OFFNOOFFNO....',
+      '.OFFFO....OFFWOOFFWO....',
+      '.OFOFO...OCFFFFCCCFO....',
+      '..OFOOOOOCCFFFFCNCCO....',
+      '..OFFFFFFCCRRRRRCCCO....',
+      '...OFFFFLFCGRRCCCCCCOO..',
+      '...OFFFFFCCCCCCCCCCCO...',
+      '....OFFFFCCCCCCCCCCO....',
+      '....ODFFFDCCCCDCCCCO....',
+      '.....OCFO..OCFO.OCFO....',
+      '.....OCCO...OO..OCCO....',
+      '.....OOO........OOO.....',
+      '........................',
+      '........................',
+    ],
+    sleep: [
+      '........................',
+      '........................',
+      '........................',
+      '........................',
+      '........................',
+      '........................',
+      '........................',
+      '........................',
+      '...........OO....OO.....',
+      '..........OFOO..OFFO....',
+      '..........OFCOOOOFCO....',
+      '.....OOOOOOFLFFFFFFO....',
+      '...OOFFFFFFFCNOONCCO....',
+      '..OCFFFFFFFCCCCCNCCO....',
+      '..OFFFFFFLCCCRRRRRCO....',
+      '..OFFFFFFFCCCCCCCCO.....',
+      '...OODDFFFFFFFFFFO......',
+      '....OOOOOOOOOOOOO.......',
+      '........................',
+      '........................',
+    ],
+  },
+
+  fox: {
+    palette: {
+      '.': '',
+      O: '#27120a', // dark espresso outline
+      R: '#ea580c', // rich fox orange
+      L: '#fb923c', // warm highlight
+      D: '#9a3412', // deep rust shade
+      W: '#f8fafc', // crisp white tip/cheeks/chest
+      C: '#e2e8f0', // soft white shade
+      K: '#1e293b', // dark ears, nose & socks
+    },
+    frame0: [
+      '........................',
+      '...........OK....OK.....',
+      '..........OKKO..OKKO....',
+      '..........OKROOOKRKO....',
+      '..........ORLLRRRRRO....',
+      '.OOO......ORRRRRRRRRO...',
+      'OWWRO.....ORRKORRKOO....',
+      'OWWRRO....ORRWORRWOO....',
+      'OWWRRRO..OWRRRWWWWWWO...',
+      '.OWRRRROOOWWWWWWWKKWO...',
+      '..ORRRRLRRWWWWWWWWOO....',
+      '...ORRRRRRWWWWWWCWO.....',
+      '...ORRRRRRWWWWWWWO......',
+      '....ODRRRRDDWWWWWO......',
+      '....ODKRRDDWWDDKDO......',
+      '....OKKO..OKKO.OKKO.....',
+      '....OKKO..OKKO.OKKO.....',
+      '....OOO...OOO..OOO......',
+      '........................',
+      '........................',
+    ],
+    frame1: [
+      '........................',
+      '...........OK....OK.....',
+      '..........OKKO..OKKO....',
+      '..........OKROOOKRKO....',
+      '..........ORLLRRRRRO....',
+      '..OOO.....ORRRRRRRRRO...',
+      '.OWWRO....ORRKORRKOO....',
+      '.OWWRRO...ORRWORRWOO....',
+      '.OWWRRRO.OWRRRWWWWWWO...',
+      '..OWRRROOOWWWWWWWKKWO...',
+      '..ORRRRLRRWWWWWWWWOO....',
+      '...ORRRRRRWWWWWWCWO.....',
+      '...ORRRRRRWWWWWWWO......',
+      '....ODRRRRDDWWWWWO......',
+      '....ODKRRDDWWDDKDO......',
+      '.....OKKO.OKKO..OKKO....',
+      '.....OOO...OO...OKKO....',
+      '................OOO.....',
+      '........................',
+      '........................',
+    ],
+    sleep: [
+      '........................',
+      '........................',
+      '........................',
+      '........................',
+      '........................',
+      '........................',
+      '........................',
+      '........................',
+      '...........OK....OK.....',
+      '..........OKKO..OKKO....',
+      '..........OKROOOKRKO....',
+      '.....OOOOOORLLRRRRRO....',
+      '...OORRRRRRRCKCCKCCO....',
+      '..OWWRRRRRRWWWWWWKKO....',
+      '..OWWRRRRRRWWWWWWWWOO...',
+      '..OOWRRRRRWWWWWWWCCO....',
+      '...OODDRRRWWWWWWOO......',
+      '....OOOOOOOOOOOOO.......',
+      '........................',
+      '........................',
+    ],
+  },
+
+  duck: {
+    palette: {
+      '.': '',
+      O: '#422006', // soft brown outline
+      Y: '#facc15', // bright sunny yellow
+      L: '#fef08a', // light yellow crown/highlight
+      D: '#eab308', // golden shade
+      A: '#f59e0b', // warm amber wing shadow
+      B: '#f97316', // orange beak & webbed feet
+      K: '#1e293b', // eye
+      W: '#ffffff', // eye glint
+    },
+    frame0: [
+      '........................',
+      '............OO..........',
+      '...........OYYO.........',
+      '..........OOLLOO........',
+      '.........OYYLLYYO.......',
+      '........OYYYYYYYYO......',
+      '........OYYYYYKKYO......',
+      '........OYYYYYKWYOOO....',
+      '........OYYYYYYBBBBBO...',
+      '........OYYYYYYBBBBBO...',
+      '..OO.....OYYYYYYYOOO....',
+      '.OYYO...OYYYYYYYO.......',
+      '.OYYYOOOYYYYYYDYO.......',
+      '.OYYYYYYYYAAYYDYO.......',
+      '..OYYYYYYDAAYDDYO.......',
+      '...OYYYYYDDYYDDYO.......',
+      '....OODDDDDDDDOO........',
+      '.....OBBO..OBBO.........',
+      '....OBBBO..OBBBO........',
+      '....OOOO...OOOO.........',
+    ],
+    frame1: [
+      '........................',
+      '............OO..........',
+      '...........OYYO.........',
+      '..........OOLLOO........',
+      '.........OYYLLYYO.......',
+      '........OYYYYYYYYO......',
+      '........OYYYYYKKYO......',
+      '........OYYYYYKWYOOO....',
+      '........OYYYYYYBBBBBO...',
+      '........OYYYYYYBBBBBO...',
+      '..OO.....OYYYYYYYOOO....',
+      '.OYYO...OYYYYYYYO.......',
+      '.OYYYOOOYYYYYYDYO.......',
+      '.OYYYYYYDDAAYYDYO.......',
+      '..OYYYYYDDAAYDDYO.......',
+      '...OYYYYYDDYYDDYO.......',
+      '....OODDDDDDDDOO........',
+      '......OBBO.OBBO.........',
+      '.....OBBBO..OBBO........',
+      '.....OOOO...OOO.........',
+    ],
+    sleep: [
+      '........................',
+      '........................',
+      '........................',
+      '........................',
+      '........................',
+      '........................',
+      '........................',
+      '............OO..........',
+      '...........OYYO.........',
+      '..........OOLLOO........',
+      '.........OYYLLYYO.......',
+      '..OO....OYYYYYYYYO......',
+      '.OYYO...OYYYYYKKYO......',
+      '.OYYYOOOYYYYYYYBBBBBO...',
+      '.OYYYYYYYYAAYYBBBBBO....',
+      '..OYYYYYYDAAYYDDOOO.....',
+      '...OODDDDDDDDDOO........',
+      '....OOOOOOOOOOO.........',
+      '........................',
+      '........................',
+    ],
+  },
+};
+
+interface RunRect {
+  x: number;
+  y: number;
+  w: number;
+  fill: string;
+}
+
+function compileRows(rows: string[], palette: Palette): RunRect[] {
+  const rects: RunRect[] = [];
+  for (let y = 0; y < rows.length; y++) {
+    const row = rows[y]!;
+    let x = 0;
+    while (x < row.length) {
+      const ch = row[x]!;
+      const fill = palette[ch] ?? '';
+      if (!fill) {
+        x++;
+        continue;
+      }
+      let end = x + 1;
+      while (end < row.length && row[end] === ch) {
+        end++;
+      }
+      rects.push({ x, y, w: end - x, fill });
+      x = end;
+    }
+  }
+  return rects;
+}
+
+export function PetSprite({ id, frame, facingLeft, isSleeping = false, size = 60 }: PetSpriteProps) {
+  const def = SPRITES[id];
+  const rows = isSleeping ? def.sleep : frame === 0 ? def.frame0 : def.frame1;
+
+  const rects = useMemo(() => compileRows(rows, def.palette), [rows, def.palette]);
+  const height = Math.round((size * 20) / 24);
+
   return (
     <svg
       width={size}
-      height={size}
-      viewBox="0 0 16 16"
+      height={height}
+      viewBox="0 0 24 20"
       shapeRendering="crispEdges"
-      className="block select-none drop-shadow-[0_2px_4px_rgba(0,0,0,0.35)]"
+      className="block select-none"
       style={{
         transform: facingLeft ? 'scaleX(-1)' : undefined,
         imageRendering: 'pixelated',
       }}
       aria-hidden="true"
     >
-      {id === 'cat' && <CatPixels frame={frame} sleeping={isSleeping} />}
-      {id === 'dog' && <DogPixels frame={frame} sleeping={isSleeping} />}
-      {id === 'fox' && <FoxPixels frame={frame} sleeping={isSleeping} />}
-      {id === 'duck' && <DuckPixels frame={frame} sleeping={isSleeping} />}
+      {rects.map((r, i) => (
+        <rect key={i} x={r.x} y={r.y} width={r.w} height={1} fill={r.fill} />
+      ))}
     </svg>
-  );
-}
-
-function CatPixels({ frame, sleeping }: { frame: 0 | 1; sleeping: boolean }) {
-  const body = '#1e293b';
-  const bodyDark = '#0f172a';
-  const earInner = '#f472b6';
-  const eye = '#34d399';
-  return (
-    <>
-      {/* Tail */}
-      <PixelRect x={1} y={frame === 0 ? 7 : 6} w={1} h={4} fill={body} />
-      <PixelRect x={2} y={10} w={2} h={1} fill={bodyDark} />
-      {/* Body */}
-      <PixelRect x={4} y={9} w={6} h={4} fill={body} />
-      <PixelRect x={4} y={12} w={6} h={1} fill={bodyDark} />
-      {/* Head */}
-      <PixelRect x={8} y={4} w={5} h={5} fill={body} />
-      {/* Ears */}
-      <PixelRect x={8} y={2} w={1} h={2} fill={body} />
-      <PixelRect x={9} y={3} w={1} h={1} fill={earInner} />
-      <PixelRect x={12} y={2} w={1} h={2} fill={body} />
-      <PixelRect x={11} y={3} w={1} h={1} fill={earInner} />
-      {/* Eyes */}
-      {sleeping ? (
-        <>
-          <PixelRect x={10} y={6} w={1} h={1} fill="#64748b" />
-          <PixelRect x={12} y={6} w={1} h={1} fill="#64748b" />
-        </>
-      ) : (
-        <>
-          <PixelRect x={10} y={6} w={1} h={1} fill={eye} />
-          <PixelRect x={12} y={6} w={1} h={1} fill={eye} />
-        </>
-      )}
-      {/* Nose */}
-      <PixelRect x={11} y={7} w={1} h={1} fill={earInner} />
-      {/* Legs */}
-      <PixelRect x={frame === 0 ? 4 : 5} y={13} w={2} h={2} fill={bodyDark} />
-      <PixelRect x={frame === 0 ? 9 : 8} y={13} w={2} h={2} fill={bodyDark} />
-    </>
-  );
-}
-
-function DogPixels({ frame, sleeping }: { frame: 0 | 1; sleeping: boolean }) {
-  const fur = '#f59e0b';
-  const furDark = '#d97706';
-  const cream = '#fef3c7';
-  const nose = '#1e293b';
-  return (
-    <>
-      {/* Tail */}
-      <PixelRect x={2} y={frame === 0 ? 7 : 6} w={2} h={2} fill={fur} />
-      <PixelRect x={2} y={frame === 0 ? 6 : 5} w={1} h={1} fill={cream} />
-      {/* Body */}
-      <PixelRect x={4} y={9} w={6} h={4} fill={fur} />
-      <PixelRect x={5} y={11} w={5} h={2} fill={cream} />
-      {/* Head */}
-      <PixelRect x={8} y={4} w={5} h={5} fill={fur} />
-      <PixelRect x={9} y={7} w={4} h={2} fill={cream} />
-      {/* Ears */}
-      <PixelRect x={8} y={2} w={2} h={2} fill={furDark} />
-      <PixelRect x={11} y={2} w={2} h={2} fill={furDark} />
-      {/* Eyes */}
-      {sleeping ? (
-        <>
-          <PixelRect x={10} y={6} w={1} h={1} fill={nose} />
-          <PixelRect x={12} y={6} w={1} h={1} fill={nose} />
-        </>
-      ) : (
-        <>
-          <PixelRect x={10} y={5} w={1} h={1} fill={nose} />
-          <PixelRect x={12} y={5} w={1} h={1} fill={nose} />
-        </>
-      )}
-      {/* Nose */}
-      <PixelRect x={12} y={7} w={1} h={1} fill={nose} />
-      {/* Collar */}
-      <PixelRect x={8} y={9} w={3} h={1} fill="#ef4444" />
-      {/* Legs */}
-      <PixelRect x={frame === 0 ? 4 : 5} y={13} w={2} h={2} fill={cream} />
-      <PixelRect x={frame === 0 ? 9 : 8} y={13} w={2} h={2} fill={cream} />
-    </>
-  );
-}
-
-function FoxPixels({ frame, sleeping }: { frame: 0 | 1; sleeping: boolean }) {
-  const orange = '#ea580c';
-  const orangeLight = '#fb923c';
-  const white = '#f8fafc';
-  const dark = '#1e293b';
-  return (
-    <>
-      {/* Fluffy Tail */}
-      <PixelRect x={1} y={frame === 0 ? 8 : 7} w={3} h={3} fill={orange} />
-      <PixelRect x={1} y={frame === 0 ? 8 : 7} w={1} h={2} fill={white} />
-      {/* Body */}
-      <PixelRect x={4} y={9} w={6} h={4} fill={orange} />
-      <PixelRect x={6} y={11} w={3} h={2} fill={white} />
-      {/* Head */}
-      <PixelRect x={8} y={4} w={5} h={5} fill={orangeLight} />
-      <PixelRect x={9} y={7} w={4} h={2} fill={white} />
-      {/* Ears */}
-      <PixelRect x={8} y={2} w={1} h={2} fill={dark} />
-      <PixelRect x={9} y={3} w={1} h={1} fill={orange} />
-      <PixelRect x={12} y={2} w={1} h={2} fill={dark} />
-      <PixelRect x={11} y={3} w={1} h={1} fill={orange} />
-      {/* Eyes */}
-      {sleeping ? (
-        <>
-          <PixelRect x={10} y={6} w={1} h={1} fill={dark} />
-          <PixelRect x={12} y={6} w={1} h={1} fill={dark} />
-        </>
-      ) : (
-        <>
-          <PixelRect x={10} y={5} w={1} h={1} fill={dark} />
-          <PixelRect x={12} y={5} w={1} h={1} fill={dark} />
-        </>
-      )}
-      {/* Nose */}
-      <PixelRect x={13} y={7} w={1} h={1} fill={dark} />
-      {/* Legs */}
-      <PixelRect x={frame === 0 ? 4 : 5} y={13} w={2} h={2} fill={dark} />
-      <PixelRect x={frame === 0 ? 9 : 8} y={13} w={2} h={2} fill={dark} />
-    </>
-  );
-}
-
-function DuckPixels({ frame, sleeping }: { frame: 0 | 1; sleeping: boolean }) {
-  const yellow = '#facc15';
-  const yellowDark = '#eab308';
-  const orange = '#f97316';
-  const dark = '#1e293b';
-  return (
-    <>
-      {/* Tail */}
-      <PixelRect x={2} y={9} w={2} h={2} fill={yellowDark} />
-      {/* Body */}
-      <PixelRect x={4} y={9} w={7} h={4} fill={yellow} />
-      <PixelRect x={5} y={10} w={3} h={2} fill={yellowDark} />
-      {/* Head */}
-      <PixelRect x={8} y={4} w={5} h={5} fill={yellow} />
-      <PixelRect x={9} y={3} w={2} h={1} fill={yellow} />
-      {/* Beak */}
-      <PixelRect x={13} y={6} w={2} h={2} fill={orange} />
-      {/* Eye */}
-      {sleeping ? (
-        <PixelRect x={11} y={5} w={1} h={1} fill={dark} />
-      ) : (
-        <PixelRect x={11} y={5} w={1} h={1} fill={dark} />
-      )}
-      {/* Feet */}
-      <PixelRect x={frame === 0 ? 5 : 4} y={13} w={2} h={2} fill={orange} />
-      <PixelRect x={frame === 0 ? 9 : 10} y={13} w={2} h={2} fill={orange} />
-    </>
   );
 }
