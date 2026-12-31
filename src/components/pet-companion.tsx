@@ -115,15 +115,13 @@ export function PetCompanion() {
     window.setTimeout(() => setBubble(null), 1500);
   };
 
-  const bobClass = state === 'walk' && frame === 1 ? '-translate-y-0.5' : '';
-
   return (
     <div
       aria-hidden="false"
-      className="fixed bottom-0 left-0 right-0 h-20 z-30 pointer-events-none overflow-hidden"
+      className="fixed bottom-0 left-0 right-0 z-30 pointer-events-none"
     >
       <div
-        className="absolute bottom-1.5 left-0 will-change-transform"
+        className="absolute bottom-1 left-0 will-change-transform"
         style={{
           transform: `translate3d(${Math.round(x)}px, 0, 0)`,
           transition: moveDuration > 0 ? `transform ${moveDuration}ms linear` : 'none',
@@ -131,12 +129,12 @@ export function PetCompanion() {
       >
         <div className="relative flex flex-col items-center">
           {bubble && (
-            <div className="absolute -top-6 whitespace-nowrap rounded-lg border border-slate-300/80 bg-white/95 px-2 py-0.5 text-[11px] font-bold text-slate-800 shadow-md dark:border-white/20 dark:bg-slate-900/95 dark:text-slate-100 pointer-events-none">
+            <div className="absolute -top-7 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-lg border border-slate-300/80 bg-white/95 px-2 py-0.5 text-[11px] font-bold text-slate-800 shadow-md dark:border-white/20 dark:bg-slate-900/95 dark:text-slate-100 pointer-events-none">
               {bubble}
             </div>
           )}
           {state === 'sleep' && !bubble && (
-            <div className="absolute -top-4 right-1 text-[10px] font-mono font-bold text-sky-600 dark:text-neon-blue animate-pulse pointer-events-none">
+            <div className="absolute -top-2 right-0 text-[10px] font-mono font-bold text-sky-600 dark:text-neon-blue animate-pulse pointer-events-none">
               Zzz
             </div>
           )}
@@ -145,8 +143,8 @@ export function PetCompanion() {
             onClick={handlePetClick}
             title={`${meta.name} — haz clic para saludar`}
             aria-label={`Interactuar con ${meta.name}`}
-            className={`pointer-events-auto cursor-pointer p-0.5 transition-transform duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 rounded-md ${
-              jumping ? '-translate-y-3.5 scale-110' : `${bobClass} hover:scale-105`
+            className={`relative z-10 pointer-events-auto cursor-pointer p-0 transition-transform duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 rounded-md ${
+              jumping ? '-translate-y-3 scale-105' : 'hover:scale-105'
             }`}
           >
             <PetSprite
@@ -157,10 +155,10 @@ export function PetCompanion() {
               size={60}
             />
           </button>
-          {/* Soft ground shadow */}
+          {/* Ground contact shadow */}
           <div
             aria-hidden="true"
-            className="h-1.5 w-10 rounded-full bg-slate-900/20 dark:bg-black/45 blur-[1px] -mt-1 pointer-events-none"
+            className="h-1 w-11 rounded-full bg-slate-900/25 dark:bg-black/55 blur-[0.5px] -mt-0.5 pointer-events-none"
           />
         </div>
       </div>
